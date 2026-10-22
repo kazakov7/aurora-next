@@ -16,6 +16,7 @@ import { Direction } from "../../../libs/enums/common.enum";
 import {
   sweetTopSmallSuccessAlert,
   sweetMixinErrorAlert,
+  sweetConfirmAlert,
 } from "../../../libs/sweetAlert";
 import { DEFAULT_USER_AVATAR, getImageUrl } from "../../../libs/config";
 import { useI18n } from "../../../libs/i18n";
@@ -114,6 +115,11 @@ const AdminMembersPage: NextPage = () => {
       console.log("ERROR, handleStatusUpdate:", err.message);
       sweetMixinErrorAlert(tError(err));
     }
+  };
+
+  const handleDeleteMember = async (memberId: string) => {
+    if (!(await sweetConfirmAlert(t("admin.users.deleteConfirm")))) return;
+    await handleStatusUpdate(memberId, MemberStatus.DELETED);
   };
 
   const openDrawer = (member: Member) => {
@@ -216,6 +222,9 @@ const AdminMembersPage: NextPage = () => {
                 <option value="all">{t("common.allStatuses")}</option>
                 <option value="active">{t("common.active")}</option>
                 <option value="blocked">{t("admin.users.banned")}</option>
+                <option value="deleted">
+                  {tEnum("memberStatus", MemberStatus.DELETED)}
+                </option>
               </select>
               <button
                 className="reset-filter-btn"
@@ -453,7 +462,7 @@ const AdminMembersPage: NextPage = () => {
                                 {t("admin.users.activate")}
                               </button>
                             )}
-                            {member.memberStatus !== MemberStatus.BLOCKED && (
+                            {member.memberStatus === MemberStatus.ACTIVE && (
                               <button
                                 type="button"
                                 style={{
@@ -483,6 +492,33 @@ const AdminMembersPage: NextPage = () => {
                                   block
                                 </span>
                                 {t("admin.users.suspend")}
+                              </button>
+                            )}
+                            {member.memberStatus !== MemberStatus.DELETED && (
+                              <button
+                                type="button"
+                                style={{
+                                  width: "100%",
+                                  padding: "8px 12px",
+                                  border: "none",
+                                  background: "transparent",
+                                  textAlign: "left",
+                                  fontSize: 12,
+                                  color: "#ba1a1a",
+                                  cursor: "pointer",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 6,
+                                }}
+                                onClick={() => handleDeleteMember(member._id)}
+                              >
+                                <span
+                                  className="material-symbols-outlined"
+                                  style={{ fontSize: 16 }}
+                                >
+                                  delete
+                                </span>
+                                {t("admin.users.delete")}
                               </button>
                             )}
                           </div>

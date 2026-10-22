@@ -25,8 +25,6 @@ export const initialUser: CustomJwtPayload = {
 	memberProperties: 0,
 	memberTours: 0,
 	memberArticles: 0,
-	memberPoints: 0,
-	memberRank: 0,
 };
 
 export const userVar = makeVar<CustomJwtPayload>(initialUser);

@@ -97,8 +97,6 @@ const MEMBER_RANKING_FIELDS = `
 	memberProperties
 	memberTours
 	memberArticles
-	memberPoints
-	memberRank
 	createdAt
 	updatedAt
 	meFollowed { followingId followerId myFollowing }

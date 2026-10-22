@@ -74,9 +74,6 @@ export const updateUserInfo = (jwtToken: string) => {
 			memberProperties: claims.memberProperties ?? 0,
 			memberTours: claims.memberTours ?? 0,
 			memberArticles: claims.memberArticles ?? 0,
-
-			memberPoints: claims.memberPoints ?? 0,
-			memberRank: claims.memberRank ?? 0,
 		});
 
 		return true;
@@ -107,8 +104,6 @@ export const updateUserFromMember = (member: Member): void => {
 		memberProperties: member.memberProperties ?? 0,
 		memberTours: member.memberTours ?? 0,
 		memberArticles: member.memberArticles ?? 0,
-		memberPoints: member.memberPoints ?? 0,
-		memberRank: member.memberRank ?? 0,
 	});
 };
 export const clearAuthSession = (): void => {

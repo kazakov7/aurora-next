@@ -108,7 +108,7 @@ const PropertyDetail: NextPage = () => {
 						<PropertyOverview property={property} />
 
 						{/* Right Sticky Reservation Widget */}
-						<PropertyReservationWidget property={property} refetchProperty={refetchProperty} />
+						<PropertyReservationWidget property={property} />
 					</div>
 
 					{/* 5, 6, 7. Guest Comments, Pagination & Leave a Comment */}

@@ -482,19 +482,6 @@
 		}
 	}
 
-	.property-payment-modal {
-		padding: 0;
-
-		.payment-modal-content {
-			max-height: 92dvh;
-			padding: 20px 16px calc(18px + env(safe-area-inset-bottom));
-			border-radius: 22px 22px 0 0;
-
-			.payment-modal-actions {
-				grid-template-columns: 1fr;
-			}
-		}
-	}
 }
 
 @media (max-width: 359px) {

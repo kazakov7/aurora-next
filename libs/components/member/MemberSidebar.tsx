@@ -129,13 +129,7 @@ const MemberSidebar: React.FC<MemberSidebarProps> = ({
           <span>{t("member.sidebar.curatorCredentials")}</span>
         </div>
         <p className="since-text">{t("member.sidebar.memberSince", { memberSince })}</p>
-        <p className="credentials-desc">
-          {member?.memberPoints
-            ? t("member.sidebar.explorationPoints", { memberPoints: member.memberPoints })
-            : ""}
-          {member?.memberRank ? t("member.sidebar.rank", { memberRank: member.memberRank }) : ""}
-          {t("member.sidebar.contributorLine")}
-        </p>
+        <p className="credentials-desc">{t("member.sidebar.contributorLine")}</p>
       </div>
     </aside>
   );

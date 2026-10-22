@@ -27,8 +27,6 @@ export interface Member {
 	memberProperties: number;
 	memberTours: number;
 	memberArticles: number;
-	memberPoints: number;
-	memberRank: number;
 	lastLoginAt?: Date;
 	accessToken?: string;
 	deletedAt?: Date;

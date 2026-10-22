@@ -24,14 +24,7 @@ export interface MemberUpdate {
 
 export interface AdminUpdateMemberInput {
 	_id: string;
-	memberStatus?: MemberStatus;
-	memberNick?: string;
-	memberFullName?: string;
-	memberEmail?: string;
-	memberPhone?: string;
-	memberDesc?: string;
-	memberImage?: string;
-	memberAddress?: string;
+	memberStatus: MemberStatus;
 }
 
 interface MISearch {

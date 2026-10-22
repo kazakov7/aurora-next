@@ -843,22 +843,10 @@
       "travelers": "{{formatted}} sayohatchi",
       "travelers_one": "{{formatted}} sayohatchi"
     },
-    "paymentModal": {
-      "paymentFailed": "To‘lovni yakunlab bo‘lmadi.",
-      "stillProcessing": "To‘lov hali qayta ishlanmoqda. Birozdan so‘ng bronlaringizni tekshiring.",
-      "paymentConfirmed": "To‘lov tasdiqlandi. Broningiz yakunlanmoqda.",
-      "confirming": "Tasdiqlanmoqda...",
-      "pay": "${{paymentAmount}} to‘lash",
-      "securePayment": "Xavfsiz to‘lov",
-      "secureStripeCheckout": "Stripe orqali xavfsiz to‘lov",
-      "completeYourReservation": "Bronni yakunlang",
-      "closePayment": "To‘lov oynasini yopish"
-    },
     "reservation": {
       "invalidSelection": "To‘g‘ri bron sanalari va mehmonlar sonini tanlang.",
       "checkoutFailed": "Xavfsiz to‘lov sahifasini ochib bo‘lmadi. Qayta urinib ko‘ring.",
       "guests": "Mehmonlar",
-      "preparingSecurePayment": "Xavfsiz to‘lov tayyorlanmoqda...",
       "reserveHotel": "Mehmonxonani bron qilish",
       "unavailable": "Mavjud emas",
       "stripeNote": "To‘lov tasdiqlanishidan oldin Stripe’ning xavfsiz to‘lov shakli ochiladi.",
@@ -1019,7 +1007,6 @@
       "tourDates": "Sayohat sanalari",
       "seatsConfirmedNote": "O‘rinlar to‘lov muvaffaqiyatli amalga oshgach tasdiqlanadi.",
       "travelers": "Sayohatchilar",
-      "preparingSecurePayment": "Xavfsiz to‘lov tayyorlanmoqda...",
       "soldOut": "Joylar tugagan",
       "reserveTour": "Sayohatni bron qilish",
       "stripeNote": "To‘lov tasdiqlanishidan oldin Stripe’ning xavfsiz to‘lov shakli ochiladi.",
@@ -1145,6 +1132,10 @@
       "verifiedRatings": "{{totalReviews}} ta tasdiqlangan sayohatchi bahosi",
       "curatedRatings": "Saralangan baholar",
       "rateThisDestination": "Bu manzilni baholang:",
+      "submitRating": "Bahoni yuborish",
+      "yourRating": "Bahoyingiz: {{rating}} / 5",
+      "ratingSaved": "Bahoyingiz uchun rahmat!",
+      "ratingFailed": "Bahoni saqlab bo‘lmadi.",
       "star": "{{star}} yulduz",
       "loggedInAs": "{{memberNick}} sifatida kirilgan",
       "signInToPostNote": "Qayd qoldirish uchun kiring",
@@ -1152,6 +1143,7 @@
       "placeholder": "{{destinationName}} haqida sayohat maslahati, mahalliy sir yoki qayd ulashing...",
       "submitNote": "Qaydni yuborish",
       "postNote": "Qayd joylash",
+      "commentFailed": "Qaydni joylab bo‘lmadi.",
       "noTravelerNotesYet": "Hali sayohatchilar qaydlari yo‘q",
       "beTheFirst": "{{destinationName}} haqida birinchi bo‘lib qayd yoki maslahat qoldiring.",
       "helpfulReview": "Foydali sharh",
@@ -1491,8 +1483,6 @@
       "memberProfileSections": "A’zo profili bo‘limlari",
       "curatorCredentials": "Kurator ma’lumotlari",
       "memberSince": "A’zo bo‘lgan sana: {{memberSince}}",
-      "explorationPoints": "{{memberPoints}} sayohat balli ·",
-      "rank": "Reyting {{memberRank}} ·",
       "contributorLine": "Saralangan sayohatlar, dizayn hikoyalari va tog‘ ekspeditsiyalari muallifi."
     },
     "page": {
@@ -1924,12 +1914,6 @@
       "agentProfessionalBio": "Agentning professional biosi",
       "memberBio": "A’zo biosi",
       "noBiographyProvided": "Bio kiritilmagan.",
-      "platformMetricsRankings": "Platforma ko‘rsatkichlari va reytinglari",
-      "verifiedData": "Tasdiqlangan ma’lumotlar",
-      "memberPoints": "A’zo ballari",
-      "pts": "{{memberPoints}} ball",
-      "platformRank": "Platforma reytingi",
-      "level": "{{memberRank}}-daraja",
       "authType": "Kirish usuli: {{type}}"
     },
     "layout": {
@@ -2256,7 +2240,9 @@
       "noMembersFound": "A’zolar topilmadi!",
       "inspect": "Ko‘rish",
       "activate": "Faollashtirish",
-      "suspend": "To‘xtatish"
+      "suspend": "To‘xtatish",
+      "delete": "O‘chirish",
+      "deleteConfirm": "Bu a’zoni o‘chirishni xohlaysizmi?"
     }
   }
 }

@@ -843,22 +843,10 @@
       "travelers": "여행자 {{formatted}}명",
       "travelers_one": "여행자 {{formatted}}명"
     },
-    "paymentModal": {
-      "paymentFailed": "결제를 완료하지 못했습니다.",
-      "stillProcessing": "결제가 아직 처리 중입니다. 잠시 후 예약 내역을 확인해 주세요.",
-      "paymentConfirmed": "결제가 확인되었습니다. 예약을 마무리하는 중입니다.",
-      "confirming": "확인 중...",
-      "pay": "${{paymentAmount}} 결제",
-      "securePayment": "안전 결제",
-      "secureStripeCheckout": "Stripe 안전 결제",
-      "completeYourReservation": "예약을 완료하세요",
-      "closePayment": "결제 창 닫기"
-    },
     "reservation": {
       "invalidSelection": "올바른 예약 날짜와 인원을 선택해 주세요.",
       "checkoutFailed": "안전 결제 화면을 열 수 없습니다. 다시 시도해 주세요.",
       "guests": "인원",
-      "preparingSecurePayment": "안전 결제를 준비하는 중...",
       "reserveHotel": "호텔 예약",
       "unavailable": "예약 불가",
       "stripeNote": "결제가 확정되기 전에 Stripe 안전 결제 양식이 열립니다.",
@@ -1019,7 +1007,6 @@
       "tourDates": "투어 일정",
       "seatsConfirmedNote": "결제가 완료되면 좌석이 확정됩니다.",
       "travelers": "여행자",
-      "preparingSecurePayment": "안전 결제를 준비하는 중...",
       "soldOut": "매진",
       "reserveTour": "투어 예약",
       "stripeNote": "결제가 확정되기 전에 Stripe 안전 결제 양식이 열립니다.",
@@ -1145,6 +1132,10 @@
       "verifiedRatings": "인증된 여행자 평점 {{totalReviews}}개",
       "curatedRatings": "추천 평점",
       "rateThisDestination": "이 여행지 평가하기:",
+      "submitRating": "평점 등록",
+      "yourRating": "내 평점: {{rating}} / 5",
+      "ratingSaved": "평가해 주셔서 감사합니다!",
+      "ratingFailed": "평점을 저장하지 못했습니다.",
       "star": "별 {{star}}개",
       "loggedInAs": "{{memberNick}} 계정으로 로그인됨",
       "signInToPostNote": "노트를 남기려면 로그인하세요",
@@ -1152,6 +1143,7 @@
       "placeholder": "{{destinationName}}에 대한 여행 팁, 현지 정보 또는 노트를 공유해 보세요...",
       "submitNote": "노트 등록",
       "postNote": "노트 등록",
+      "commentFailed": "노트를 등록하지 못했습니다.",
       "noTravelerNotesYet": "아직 여행자 노트가 없습니다",
       "beTheFirst": "{{destinationName}}에 대한 노트나 팁을 가장 먼저 남겨 보세요.",
       "helpfulReview": "도움이 되는 리뷰",
@@ -1491,8 +1483,6 @@
       "memberProfileSections": "회원 프로필 메뉴",
       "curatorCredentials": "큐레이터 정보",
       "memberSince": "가입: {{memberSince}}",
-      "explorationPoints": "탐험 포인트 {{memberPoints}}점 ·",
-      "rank": "랭크 {{memberRank}} ·",
       "contributorLine": "추천 여정, 디자인 기록, 알프스 탐험 기고자."
     },
     "page": {
@@ -1924,12 +1914,6 @@
       "agentProfessionalBio": "에이전트 소개",
       "memberBio": "회원 소개",
       "noBiographyProvided": "소개글이 없습니다.",
-      "platformMetricsRankings": "플랫폼 지표 및 랭킹",
-      "verifiedData": "검증된 데이터",
-      "memberPoints": "회원 포인트",
-      "pts": "{{memberPoints}}점",
-      "platformRank": "플랫폼 랭크",
-      "level": "레벨 {{memberRank}}",
       "authType": "인증 방식: {{type}}"
     },
     "layout": {
@@ -2256,7 +2240,9 @@
       "noMembersFound": "회원이 없습니다!",
       "inspect": "조회",
       "activate": "활성화",
-      "suspend": "정지"
+      "suspend": "정지",
+      "delete": "삭제",
+      "deleteConfirm": "이 회원을 삭제하시겠습니까?"
     }
   }
 }

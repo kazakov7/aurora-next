@@ -103,7 +103,7 @@ const TourDetail: NextPage = () => {
 						<TourOverview tour={tour} />
 
 						{/* Right Sticky Reservation Widget */}
-						<TourReservationWidget tour={tour} refetchTour={refetchTour} />
+						<TourReservationWidget tour={tour} />
 					</div>
 
 					{/* 5, 6, 7. Traveler Comments, Pagination & Leave a Comment */}

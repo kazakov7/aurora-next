@@ -296,29 +296,6 @@ const UserDrawer: React.FC<UserDrawerProps> = ({
                     </span>
                   </div>
                 </div>
-
-                <div className="section-header mt-6">
-                  <div className="title">
-                    <span className="material-symbols-outlined">domain</span>
-                    <h4>{t("admin.userDrawer.platformMetricsRankings")}</h4>
-                  </div>
-                  <span className="verified-badge-label">{t("admin.userDrawer.verifiedData")}</span>
-                </div>
-
-                <div className="info-grid">
-                  <div className="info-box">
-                    <span className="info-label">{t("admin.userDrawer.memberPoints")}</span>
-                    <span className="info-value">
-                      {t("admin.userDrawer.pts", { memberPoints: selectedMember.memberPoints })}
-                    </span>
-                  </div>
-                  <div className="info-box">
-                    <span className="info-label">{t("admin.userDrawer.platformRank")}</span>
-                    <span className="info-value">
-                      {t("admin.userDrawer.level", { memberRank: selectedMember.memberRank })}
-                    </span>
-                  </div>
-                </div>
               </div>
             )}
           </div>

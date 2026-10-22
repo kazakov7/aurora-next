@@ -23,8 +23,6 @@ export interface CustomJwtPayload {
 	memberProperties?: number;
 	memberTours?: number;
 	memberArticles?: number;
-	memberPoints?: number;
-	memberRank?: number;
 	accessToken?: string
 
 	iat?: number;

@@ -34,10 +34,9 @@ const generateUUID = () => {
 interface CheckoutFormProps {
   onPaymentSubmitted: () => Promise<void>;
   paymentAmount: number;
-  currency: string;
 }
 
-const CheckoutForm = ({ onPaymentSubmitted, paymentAmount, currency }: CheckoutFormProps) => {
+const CheckoutForm = ({ onPaymentSubmitted, paymentAmount }: CheckoutFormProps) => {
   const { t, tError, locale } = useI18n();
   const stripe = useStripe();
   const elements = useElements();
@@ -309,7 +308,6 @@ const CheckoutPage = () => {
                         <CheckoutForm 
                           onPaymentSubmitted={handlePaymentSubmitted} 
                           paymentAmount={totalAmount}
-                          currency={currency}
                         />
                       </Elements>
                     )}

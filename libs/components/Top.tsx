@@ -6,7 +6,7 @@ import { userVar } from "../../apollo/store";
 import { DEFAULT_USER_AVATAR, getImageUrl } from "../config";
 import { GET_UNREAD_NOTIFICATION_COUNT } from "../../apollo/user/query";
 import { useNotificationRealtime } from "../hooks/useNotificationRealtime";
-import AuroraLogo3D from "./AuroraLogo3D";
+import AuroraLogo from "./AuroraLogo";
 import GlobalSearch from "./common/GlobalSearch";
 import { APP_LOCALES, AppLocale, useI18n } from "../i18n";
 import useDeviceDetect from "../hooks/useDeviceDetect";
@@ -107,9 +107,7 @@ const Top = () => {
           {/* Logo & Navigation */}
           <div className="nav-left">
             <Link href="/" className="logo-link">
-              <section style={{ height: 80 }}>
-                <AuroraLogo3D align="left" />
-              </section>
+              <AuroraLogo />
             </Link>
 
             <nav className="nav-menu">
@@ -332,12 +330,6 @@ const Top = () => {
                 >
                   <span className="material-symbols-outlined" aria-hidden="true">person</span>
                   <span>{t("navigation.myPage")}</span>
-                </Link>
-              )}
-              {user?.memberType === "ADMIN" && (
-                <Link href="/_admin" className="mobile-drawer-link" onClick={closeMobileMenu}>
-                  <span className="material-symbols-outlined" aria-hidden="true">admin_panel_settings</span>
-                  <span>{t("admin.layout.administrationPortal")}</span>
                 </Link>
               )}
             </nav>

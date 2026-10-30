@@ -1,9 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Property } from '../../../types/property/property';
 import { getImageUrl } from '../../../config';
 import { useI18n } from '../../../i18n';
 import { motion, AnimatePresence } from 'framer-motion';
 import { appleEase } from '../../../motion/transitions';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { Autoplay, Navigation, Pagination, Keyboard, A11y, Swiper as SwiperInstance } from 'swiper';
 
 interface PropertyGalleryProps {
 	property: Property;
@@ -12,6 +14,8 @@ interface PropertyGalleryProps {
 const PropertyGallery = ({ property }: PropertyGalleryProps) => {
 	const { t } = useI18n();
 	const [activeModalIdx, setActiveModalIdx] = useState<number | null>(null);
+	const [currentSlide, setCurrentSlide] = useState(0);
+	const swiperRef = useRef<SwiperInstance | null>(null);
 
 	const galleryImages = (property.propertyImages || [])
 		.map((image, index) => ({
@@ -56,43 +60,92 @@ const PropertyGallery = ({ property }: PropertyGalleryProps) => {
 
 	return (
 		<>
-			<div className="property-gallery-container">
-				<div className="gallery-layout-grid">
-					<motion.div
-						className="main-gallery-cell"
-						onClick={() => setActiveModalIdx(0)}
-						whileHover={{ scale: 1.008 }}
-						transition={{ duration: 0.3, ease: appleEase }}
-					>
-						<img src={galleryImages[0].url} alt={galleryImages[0].title} className="main-gallery-img" />
-						<div className="gallery-gradient-scrim" />
-						<div className="gallery-overlay-meta">
-							{galleryImages[0].badge ? <span className="gallery-badge-pill">{galleryImages[0].badge}</span> : null}
-							<p className="gallery-caption-title">{property.propertyName}</p>
-						</div>
-					</motion.div>
-					<div className="side-gallery-grid">
-						{galleryImages.slice(1, 5).map((image, index) => (
-							<motion.div
-								key={image.url}
-								className="side-gallery-cell"
-								onClick={() => setActiveModalIdx(index + 1)}
-								whileHover={{ scale: 1.015 }}
-								transition={{ duration: 0.3, ease: appleEase }}
+			<div className="property-gallery-container property-gallery-swiper-container">
+				<Swiper
+					modules={[Autoplay, Navigation, Pagination, Keyboard, A11y]}
+					onSwiper={(swiper) => (swiperRef.current = swiper)}
+					onSlideChange={(swiper) => setCurrentSlide(swiper.realIndex)}
+					slidesPerView={1}
+					loop={galleryImages.length > 1}
+					speed={650}
+					grabCursor={true}
+					autoplay={
+						galleryImages.length > 1
+							? {
+									delay: 4000,
+									disableOnInteraction: false,
+									pauseOnMouseEnter: true,
+							  }
+							: false
+					}
+					pagination={{
+						clickable: true,
+						el: '.gallery-swiper-pagination',
+					}}
+					className="property-gallery-swiper"
+				>
+					{galleryImages.map((image, index) => (
+						<SwiperSlide key={`${image.url}-${index}`}>
+							<div
+								className="gallery-slide-cell"
+								onClick={() => setActiveModalIdx(index)}
 							>
-								<img src={image.url} alt={image.title} className="side-gallery-img" />
-								<div className="side-gradient-scrim" />
-								<div className="side-caption-meta">
-									<p className="side-caption-text">{t('hotels.gallery.photoIndex', { index: index + 2 })}</p>
-								</div>
-							</motion.div>
-						))}
-					</div>
+								<img src={image.url} alt={image.title} className="gallery-slide-img" />
+								<div className="gallery-gradient-scrim" />
+							</div>
+						</SwiperSlide>
+					))}
+				</Swiper>
+
+				{/* Overlay Meta (City Badge & Property Title) */}
+				<div className="gallery-overlay-meta">
+					{galleryImages[currentSlide]?.badge ? (
+						<span className="gallery-badge-pill">{galleryImages[currentSlide].badge}</span>
+					) : null}
+					<p className="gallery-caption-title">{property.propertyName}</p>
 				</div>
+
+				{/* Manual Swiper Navigation Arrows */}
+				{galleryImages.length > 1 ? (
+					<>
+						<button
+							type="button"
+							className="gallery-swiper-nav-btn prev"
+							aria-label="Previous photo"
+							onClick={(e) => {
+								e.stopPropagation();
+								swiperRef.current?.slidePrev();
+							}}
+						>
+							<span className="material-symbols-outlined">chevron_left</span>
+						</button>
+						<button
+							type="button"
+							className="gallery-swiper-nav-btn next"
+							aria-label="Next photo"
+							onClick={(e) => {
+								e.stopPropagation();
+								swiperRef.current?.slideNext();
+							}}
+						>
+							<span className="material-symbols-outlined">chevron_right</span>
+						</button>
+					</>
+				) : null}
+
+				{/* Top Right: Slide Counter */}
+				{galleryImages.length > 1 ? (
+					<div className="gallery-counter-pill">
+						<span className="material-symbols-outlined">photo_camera</span>
+						<span>{currentSlide + 1} / {galleryImages.length}</span>
+					</div>
+				) : null}
+
+				{/* Bottom Right: View All Photos Button */}
 				<motion.button
 					type="button"
 					className="view-all-photos-btn"
-					onClick={() => setActiveModalIdx(0)}
+					onClick={() => setActiveModalIdx(currentSlide)}
 					whileHover={{ scale: 1.03, y: -2 }}
 					whileTap={{ scale: 0.97 }}
 					transition={{ duration: 0.2, ease: appleEase }}
@@ -100,6 +153,9 @@ const PropertyGallery = ({ property }: PropertyGalleryProps) => {
 					<span className="material-symbols-outlined">photo_library</span>
 					<span>{t('hotels.gallery.viewAllPhotos', { count: galleryImages.length })}</span>
 				</motion.button>
+
+				{/* Pagination Dots */}
+				{galleryImages.length > 1 ? <div className="gallery-swiper-pagination" /> : null}
 			</div>
 
 			<AnimatePresence>
@@ -150,17 +206,21 @@ const PropertyGallery = ({ property }: PropertyGalleryProps) => {
 										src={galleryImages[activeModalIdx].url}
 										alt={galleryImages[activeModalIdx].title}
 										className="lightbox-img"
-										initial={{ opacity: 0 }}
-										animate={{ opacity: 1 }}
-										exit={{ opacity: 0 }}
-										transition={{ duration: 0.2, ease: appleEase }}
+										initial={{ opacity: 0, x: 20 }}
+										animate={{ opacity: 1, x: 0 }}
+										exit={{ opacity: 0, x: -20 }}
+										transition={{ duration: 0.2 }}
 									/>
 								</AnimatePresence>
 								<div className="lightbox-caption">
 									<span className="lightbox-counter">
-										{activeModalIdx + 1} / {galleryImages.length}
+										{t('hotels.gallery.photoOf', {
+											current: activeModalIdx + 1,
+											total: galleryImages.length,
+										})}
 									</span>
 									<h4>{galleryImages[activeModalIdx].title}</h4>
+									<p>{galleryImages[activeModalIdx].badge || property.propertyName}</p>
 								</div>
 							</div>
 

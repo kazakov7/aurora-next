@@ -19,6 +19,10 @@ const countryFlags: Record<string, string> = {
 	Norway: '🇳🇴',
 	Thailand: '🇹🇭',
 	Vietnam: '🇻🇳',
+	Netherlands: '🇳🇱',
+	USA: '🇺🇸',
+	'United States': '🇺🇸',
+	'United Kingdom': '🇬🇧',
 };
 
 const DestinationContinueExploring = ({ destinations }: DestinationContinueExploringProps) => {
@@ -28,8 +32,9 @@ const DestinationContinueExploring = ({ destinations }: DestinationContinueExplo
 	const displayList = destinations.slice(0, 3);
 
 	return (
-		<section className="destination-continue-exploring-section">
+		<section className="destination-continue-exploring-section" id="continue-exploring">
 			<div className="section-header-box">
+				<span className="section-eyebrow">GLOBAL CATALOG</span>
 				<h2 className="continue-heading">{t('destinations.continueExploring.continueExploring')}</h2>
 				<p className="continue-subheading">
 					{t('destinations.continueExploring.subtitle')}
@@ -54,9 +59,9 @@ const DestinationContinueExploring = ({ destinations }: DestinationContinueExplo
 											e.target.src = fallback;
 										}}
 									/>
-									<div className="image-scrim"></div>
+									<div className="image-scrim" />
 									<div className="country-title-overlay">
-										<span>{dest.destinationName}</span>
+										<span className="country-name">{dest.destinationName}</span>
 										<span role="img" aria-label={dest.destinationCountry} className="flag-icon">
 											{flag}
 										</span>
@@ -64,6 +69,10 @@ const DestinationContinueExploring = ({ destinations }: DestinationContinueExplo
 								</div>
 
 								<div className="card-info-box">
+									<span className="country-sub-badge">
+										<span className="material-symbols-outlined pin-icon">location_on</span>
+										{dest.destinationCountry}
+									</span>
 									<p className="card-desc-text">
 										{dest.destinationDesc ||
 											t('destinations.continueExploring.fallbackDescription', { destinationName: dest.destinationName })}

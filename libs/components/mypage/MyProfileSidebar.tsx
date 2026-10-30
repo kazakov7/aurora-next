@@ -15,6 +15,7 @@ import { AgentType, AgentVerificationStatus } from "../../enums/agent.enum";
 import { Direction } from "../../enums/common.enum";
 import { BookingStatus } from "../../enums/booking.enum";
 import { useI18n } from "../../i18n";
+import useDeviceDetect from "../../hooks/useDeviceDetect";
 
 interface MyProfileSidebarProps {
   activeCategory?: string;
@@ -28,6 +29,7 @@ const MyProfileSidebar: React.FC<MyProfileSidebarProps> = ({
   const { t } = useI18n();
   const router = useRouter();
   const user = useReactiveVar(userVar);
+  const device = useDeviceDetect();
   const currentCat =
     activeCategory || (router.query?.category as string) || "articles";
   const queryOptions = {
@@ -287,10 +289,10 @@ const MyProfileSidebar: React.FC<MyProfileSidebarProps> = ({
 
         <div className="sidebar-nav-divider" />
 
-        {user?.memberType === "ADMIN" && (
+        {user?.memberType === "ADMIN" && device !== "mobile" && (
           <button
             type="button"
-            className="sidebar-item-btn"
+            className="sidebar-item-btn admin-dashboard-btn"
             style={{
               color: "#006194",
               fontWeight: 600,

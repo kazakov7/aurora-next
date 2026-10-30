@@ -121,7 +121,7 @@ const SpecialStays = ({ properties, loading, error }: SpecialStaysProps) => {
 				) : null}
 
 				{properties.length > 0 ? (
-					<div id="special-stays-carousel" className="aurora-swiper-container">
+					<div id="special-stays-carousel" className="aurora-swiper-container special-stays-swiper">
 						<Swiper
 							modules={[A11y, Keyboard]}
 							onSwiper={(swiper) => {
@@ -148,11 +148,10 @@ const SpecialStays = ({ properties, loading, error }: SpecialStaysProps) => {
 
 								return (
 									<SwiperSlide key={stay._id}>
-										<HoverLift style={{ width: '100%', height: '100%' }}>
+									<HoverLift>
 											<Link
 												href={{ pathname: '/property/detail', query: { id: stay._id } }}
 												className="stay-card"
-												style={{ width: '100%', height: '100%' }}
 											>
 												<div className="card-image-box">
 													{imageUrl ? (

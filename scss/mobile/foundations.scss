@@ -39,7 +39,7 @@
 		font-size: 16px !important;
 	}
 
-	button,
+	button:not(.btn-like-standard):not(.stay-like-btn):not(.card-favorite-btn):not([class*="like-btn"]):not([class*="favorite-btn"]),
 	select,
 	input[type='date'],
 	input[type='search'] {

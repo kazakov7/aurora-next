@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import AuroraLogo3D from "./AuroraLogo3D";
+import AuroraLogo from "./AuroraLogo";
 import { AppLocale, useI18n } from "../i18n";
 
 const Footer: React.FC = () => {
@@ -14,9 +14,7 @@ const Footer: React.FC = () => {
           <div className="brand-section">
             <div className="brand-logo-wrap">
               <Link href="/" className="brand-logo-link" aria-label="AURORA Home">
-                <section className="footer-logo-canvas" style={{ width: 125, height: 38 }}>
-                  <AuroraLogo3D align="left" />
-                </section>
+                <AuroraLogo size={28} />
               </Link>
             </div>
             <p className="brand-tagline">{t("footer.description")}</p>

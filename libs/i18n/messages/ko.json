@@ -801,6 +801,7 @@
       "evaluationsFor_one": "{{name}}에 대한 후기 {{count}}개"
     },
     "gallery": {
+      "photoOf": "사진 {{current}} / {{total}}",
       "photoTitle": "{{propertyName}} · 사진 {{index}}",
       "noPhotos": "이 호텔의 사진이 아직 없습니다.",
       "photoIndex": "사진 {{index}}",

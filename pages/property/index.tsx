@@ -109,7 +109,8 @@ const PropertyList: NextPage = ({ initialInput = defaultInput }: any) => {
           setActiveChip("ALL");
         }
 
-        refetchProperties({ input: parsed });
+        // `searchFilter` is the query variable, so updating it above already
+        // issues the single required network request. Do not refetch it again.
       } catch (e) {
         // ignore parse error
       }
@@ -191,13 +192,13 @@ const PropertyList: NextPage = ({ initialInput = defaultInput }: any) => {
 
     setSearchFilter(updated);
     setCurrentPage(1);
-    await router.push(
+    await router.replace(
       {
         pathname: "/property",
         query: { input: JSON.stringify(updated) },
       },
       undefined,
-      { scroll: false },
+      { scroll: false, shallow: true },
     );
   };
 
@@ -214,13 +215,13 @@ const PropertyList: NextPage = ({ initialInput = defaultInput }: any) => {
 
     setSearchFilter(updated);
     setCurrentPage(1);
-    await router.push(
+    await router.replace(
       {
         pathname: "/property",
         query: { input: JSON.stringify(updated) },
       },
       undefined,
-      { scroll: false },
+      { scroll: false, shallow: true },
     );
   };
 
@@ -315,9 +316,6 @@ const PropertyList: NextPage = ({ initialInput = defaultInput }: any) => {
               </div>
             ) : (
               <div className="hotels-grid" style={{ position: "relative" }}>
-                {loading && (
-                  <LoadingSpinner overlay size="md" label={t("hotels.list.updatingHotels")} />
-                )}
                 {properties.map((property, idx) => (
                   <PropertyCard
                     key={property._id}

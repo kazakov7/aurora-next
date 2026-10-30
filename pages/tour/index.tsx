@@ -92,7 +92,8 @@ const TourList: NextPage = ({ initialInput = defaultInput }: any) => {
 					setSelectedSort('RECOMMENDED');
 				}
 
-				refetchTours({ input: parsed });
+				// `searchFilter` is the query variable, so updating it above already
+				// issues the single required network request. Do not refetch it again.
 			} catch (e) {
 				// ignore parse error
 			}
@@ -176,13 +177,13 @@ const TourList: NextPage = ({ initialInput = defaultInput }: any) => {
 
 		setSearchFilter(updated);
 		setCurrentPage(1);
-		await router.push(
+		await router.replace(
 			{
 				pathname: '/tour',
 				query: { input: JSON.stringify(updated) },
 			},
 			undefined,
-			{ scroll: false },
+			{ scroll: false, shallow: true },
 		);
 	};
 
@@ -257,9 +258,6 @@ const TourList: NextPage = ({ initialInput = defaultInput }: any) => {
 							</div>
 						) : (
 							<div className="tours-grid" style={{ position: 'relative' }}>
-								{loading && (
-									<LoadingSpinner overlay size="md" label={t('tours.list.updatingTours')} />
-								)}
 								{tours.map((tour) => (
 									<TourCard
 										key={tour._id}

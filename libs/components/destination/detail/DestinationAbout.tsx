@@ -11,6 +11,23 @@ interface DestinationAboutProps {
   commentsCount: number;
 }
 
+const countryFlags: Record<string, string> = {
+  Japan: "🇯🇵",
+  "South Korea": "🇰🇷",
+  Switzerland: "🇨🇭",
+  Germany: "🇩🇪",
+  Italy: "🇮🇹",
+  France: "🇫🇷",
+  Spain: "🇪🇸",
+  Norway: "🇳🇴",
+  Thailand: "🇹🇭",
+  Vietnam: "🇻🇳",
+  Netherlands: "🇳🇱",
+  USA: "🇺🇸",
+  "United States": "🇺🇸",
+  "United Kingdom": "🇬🇧",
+};
+
 const DestinationAbout = ({
   destination,
   onLike,
@@ -20,6 +37,7 @@ const DestinationAbout = ({
 }: DestinationAboutProps) => {
   const { t, formatNumber } = useI18n();
   const [shareCopied, setShareCopied] = useState(false);
+
   const ratingValue =
     typeof destination.destinationRating === "number"
       ? destination.destinationRating.toFixed(1)
@@ -28,6 +46,8 @@ const DestinationAbout = ({
   const hasCoordinates =
     typeof destination.latitude === "number" &&
     typeof destination.longitude === "number";
+
+  const flagEmoji = countryFlags[destination.destinationCountry] || "🌐";
 
   /** HANDLERS **/
   const handleShare = async () => {
@@ -42,15 +62,21 @@ const DestinationAbout = ({
   return (
     <section className="destination-about-section">
       <div className="about-grid-layout">
+        {/* Left Column: Editorial Story & Quick Actions */}
         <div className="editorial-col">
-          <span className="editorial-eyebrow">
-            {t("destinations.about.destinationOverview")}
-          </span>
-          <h1 className="editorial-heading">
+          <div className="editorial-meta-tag">
+            <span className="flag-bubble">{flagEmoji}</span>
+            <span className="editorial-eyebrow">
+              {t("destinations.about.destinationOverview")}
+            </span>
+          </div>
+
+          <h2 className="editorial-heading">
             {t("destinations.about.discover", {
               destinationName: destination.destinationName,
             })}
-          </h1>
+          </h2>
+
           {destination.destinationDesc ? (
             <p className="editorial-paragraph">{destination.destinationDesc}</p>
           ) : (
@@ -59,23 +85,25 @@ const DestinationAbout = ({
             </p>
           )}
 
+          {/* Key Metric Badges Row */}
           <div
             className="about-stats-row"
             aria-label={t("destinations.about.destinationEngagement")}
           >
-            <div className="about-stat">
+            <div className="about-stat views-badge">
               <span className="material-symbols-outlined">visibility</span>
               <strong>{formatNumber(destination.destinationViews ?? 0)}</strong>
               <span>{t("destinations.about.views")}</span>
             </div>
+
             <button
               type="button"
-              className={`about-stat ${isLiked ? "liked" : ""}`}
+              className={`about-stat like-badge ${isLiked ? "liked" : ""}`}
               onClick={() => onLike(destination._id)}
               aria-label={t("destinations.about.likeDestination")}
             >
               <span
-                className="material-symbols-outlined"
+                className="material-symbols-outlined heart-icon"
                 style={{
                   fontVariationSettings: isLiked ? "'FILL' 1" : "'FILL' 0",
                 }}
@@ -85,17 +113,19 @@ const DestinationAbout = ({
               <strong>{formatNumber(likesCount)}</strong>
               <span>{t("destinations.about.likes")}</span>
             </button>
+
             <a
               href="#traveler-comments"
-              className="about-stat"
+              className="about-stat comments-badge"
               title={t("destinations.about.jumpToTravelerComments")}
             >
               <span className="material-symbols-outlined">chat_bubble</span>
               <strong>{formatNumber(commentsCount)}</strong>
               <span>{t("destinations.about.comments")}</span>
             </a>
-            <div className="about-stat rating">
-              <span className="material-symbols-outlined">star</span>
+
+            <div className="about-stat rating-badge">
+              <span className="material-symbols-outlined star-icon">star</span>
               <strong>{ratingValue}</strong>
               <span>
                 {t("destinations.about.reviews", {
@@ -105,77 +135,111 @@ const DestinationAbout = ({
             </div>
           </div>
 
+          {/* Action Row */}
           <div className="about-actions-row">
             <button
               type="button"
               className="about-action secondary"
               onClick={handleShare}
             >
-              <span className="material-symbols-outlined">share</span>
-              {shareCopied
-                ? t("destinations.about.copiedLink")
-                : t("common.share")}
+              <span className="material-symbols-outlined">
+                {shareCopied ? "check" : "share"}
+              </span>
+              <span>
+                {shareCopied
+                  ? t("destinations.about.copiedLink")
+                  : t("common.share")}
+              </span>
             </button>
+
             <a href="#cities" className="about-action primary">
-              {t("destinations.about.exploreCities")}
+              <span>{t("destinations.about.exploreCities")}</span>
               <span className="material-symbols-outlined">arrow_downward</span>
             </a>
           </div>
         </div>
 
+        {/* Right Column: Destination Passport / Key Intel Card */}
         <div className="quick-info-col">
-          <div className="quick-info-card">
-            <div className="icon-badge badge-primary">
-              <span className="material-symbols-outlined">location_city</span>
-            </div>
-            <div className="card-info-content">
-              <div className="card-kicker">{t("common.destination")}</div>
-              <h3 className="card-heading">{destination.destinationName}</h3>
-              <p className="card-desc">{destination.destinationCountry}</p>
-            </div>
-          </div>
-
-          <div className="quick-info-card">
-            <div className="icon-badge badge-secondary">
-              <span className="material-symbols-outlined">hotel</span>
-            </div>
-            <div className="card-info-content">
-              <div className="card-kicker">
-                {t("destinations.about.availableStays")}
+          <div className="destination-passport-card">
+            <div className="passport-card-header">
+              <div className="passport-badge">
+                <span className="material-symbols-outlined">travel_explore</span>
+                <span>DESTINATION PASSPORT</span>
               </div>
-              <h3 className="card-heading">
-                {t("destinations.about.properties", {
-                  destinationProperties: formatNumber(
-                    destination.destinationProperties ?? 0,
-                  ),
-                })}
-              </h3>
-              <p className="card-desc">{t("destinations.about.staysNote")}</p>
+              <span className="passport-flag">{flagEmoji}</span>
             </div>
-          </div>
 
-          <div className="quick-info-card">
-            <div className="icon-badge badge-surface">
-              <span className="material-symbols-outlined">explore</span>
-            </div>
-            <div className="card-info-content">
-              <div className="card-kicker">
-                {t("destinations.about.availableTours")}
+            <div className="passport-card-body">
+              <div className="intel-row">
+                <div className="intel-icon-box primary">
+                  <span className="material-symbols-outlined">location_city</span>
+                </div>
+                <div className="intel-text">
+                  <span className="intel-label">{t("common.destination")}</span>
+                  <h4 className="intel-val">{destination.destinationName}</h4>
+                  <p className="intel-sub">{destination.destinationCountry}</p>
+                </div>
               </div>
-              <h3 className="card-heading">
-                {t("destinations.about.tours", {
-                  destinationTours: formatNumber(
-                    destination.destinationTours ?? 0,
-                  ),
-                })}
-              </h3>
-              <p className="card-desc">
-                {hasCoordinates
-                  ? `${destination.latitude?.toFixed(
-                      4,
-                    )}, ${destination.longitude?.toFixed(4)}`
-                  : t("destinations.about.noCoordinates")}
-              </p>
+
+              <div className="intel-row">
+                <div className="intel-icon-box secondary">
+                  <span className="material-symbols-outlined">hotel</span>
+                </div>
+                <div className="intel-text">
+                  <span className="intel-label">
+                    {t("destinations.about.availableStays")}
+                  </span>
+                  <h4 className="intel-val">
+                    {t("destinations.about.properties", {
+                      destinationProperties: formatNumber(
+                        destination.destinationProperties ?? 0
+                      ),
+                    })}
+                  </h4>
+                  <p className="intel-sub">{t("destinations.about.staysNote")}</p>
+                </div>
+              </div>
+
+              <div className="intel-row">
+                <div className="intel-icon-box tertiary">
+                  <span className="material-symbols-outlined">explore</span>
+                </div>
+                <div className="intel-text">
+                  <span className="intel-label">
+                    {t("destinations.about.availableTours")}
+                  </span>
+                  <h4 className="intel-val">
+                    {t("destinations.about.tours", {
+                      destinationTours: formatNumber(
+                        destination.destinationTours ?? 0
+                      ),
+                    })}
+                  </h4>
+                  <p className="intel-sub">
+                    {hasCoordinates ? (
+                      <a
+                        href={`https://maps.google.com/?q=${destination.latitude},${destination.longitude}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="coordinates-link"
+                      >
+                        <span className="material-symbols-outlined map-pin">pin_drop</span>
+                        {destination.latitude?.toFixed(4)}, {destination.longitude?.toFixed(4)}
+                      </a>
+                    ) : (
+                      t("destinations.about.noCoordinates")
+                    )}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="passport-card-footer">
+              <div className="verified-seal">
+                <span className="material-symbols-outlined shield-icon">verified_user</span>
+                <span>Aurora Verified Destination</span>
+              </div>
             </div>
           </div>
         </div>

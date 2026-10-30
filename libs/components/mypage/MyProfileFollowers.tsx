@@ -183,6 +183,7 @@ const MyProfileFollowers: React.FC = () => {
 
                 <div className="actions-right">
                   <FollowButton 
+                    size="sm"
                     isFollowing={isFollowingBack} 
                     onClick={() => handleToggleFollow(followerId, followerNick, isFollowingBack)} 
                   />

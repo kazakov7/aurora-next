@@ -198,9 +198,6 @@ const DestinationList: NextPage = () => {
 					</div>
 				) : (
 					<div className="destinations-grid-layout" style={{ position: 'relative' }}>
-						{loading && (
-							<LoadingSpinner overlay size="md" label={t('destinations.list.loadingDestinations')} />
-						)}
 						{destinations.map((dest, idx) => (
 							<DestinationCard
 								key={dest._id || `destination-${idx}`}

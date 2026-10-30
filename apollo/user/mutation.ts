@@ -349,6 +349,15 @@ export const START_TOUR_PAYMENT = gql`
   }
 `;
 
+export const CONFIRM_STRIPE_PAYMENT = gql`
+  mutation ConfirmStripePayment($paymentIntentId: String!) {
+    confirmStripePayment(paymentIntentId: $paymentIntentId) {
+      _id
+      bookingStatus
+    }
+  }
+`;
+
 /**************************
  *      BOARD-ARTICLE     *
  *************************/

@@ -77,13 +77,13 @@ const Filter = ({ searchFilter, setSearchFilter, initialInput }: FilterProps) =>
 	/** ROUTER UPDATE HELPER **/
 	const applyFilterImmediately = async (newFilter: PropertiesInquiry) => {
 		setSearchFilter(newFilter);
-		await router.push(
+		await router.replace(
 			{
 				pathname: '/property',
 				query: { input: JSON.stringify(newFilter) },
 			},
 			undefined,
-			{ scroll: false },
+			{ scroll: false, shallow: true },
 		);
 	};
 

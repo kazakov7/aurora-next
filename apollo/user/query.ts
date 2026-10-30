@@ -445,6 +445,11 @@ export const GET_FAVORITES = gql`
         propertyLikes
         propertyRating
         propertyReviews
+        meLiked {
+          memberId
+          likeRefId
+          myFavorite
+        }
         createdAt
       }
       metaCounter {
@@ -471,6 +476,11 @@ export const GET_VISITED = gql`
         propertyLikes
         propertyRating
         propertyReviews
+        meLiked {
+          memberId
+          likeRefId
+          myFavorite
+        }
         createdAt
       }
       metaCounter {
@@ -544,6 +554,11 @@ export const GET_TOURS = gql`
         tourComments
         tourRating
         tourReviews
+        meLiked {
+          memberId
+          likeRefId
+          myFavorite
+        }
         createdAt
         updatedAt
         memberData {
@@ -624,6 +639,11 @@ export const GET_FAVORITE_TOURS = gql`
         tourDestinationCity
         tourRating
         tourReviews
+        meLiked {
+          memberId
+          likeRefId
+          myFavorite
+        }
         createdAt
       }
       metaCounter {
@@ -649,6 +669,11 @@ export const GET_VISITED_TOURS = gql`
         tourDestinationCity
         tourRating
         tourReviews
+        meLiked {
+          memberId
+          likeRefId
+          myFavorite
+        }
         createdAt
       }
       metaCounter {

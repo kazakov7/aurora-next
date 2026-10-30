@@ -55,13 +55,13 @@ const TourFilter = ({ searchFilter, setSearchFilter, initialInput }: TourFilterP
 	/** ROUTER UPDATE HELPER (INSTANT REACTIVE) **/
 	const applyFilterImmediately = async (newFilter: ToursInquiry) => {
 		setSearchFilter(newFilter);
-		await router.push(
+		await router.replace(
 			{
 				pathname: '/tour',
 				query: { input: JSON.stringify(newFilter) },
 			},
 			undefined,
-			{ scroll: false },
+			{ scroll: false, shallow: true },
 		);
 	};
 

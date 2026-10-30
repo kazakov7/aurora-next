@@ -1,9 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { getImageUrl } from '../../../config';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Tour } from '../../../types/tour/tour';
+import { getImageUrl } from '../../../config';
 import { useI18n } from '../../../i18n';
 import { motion, AnimatePresence } from 'framer-motion';
 import { appleEase } from '../../../motion/transitions';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { Autoplay, Navigation, Pagination, Keyboard, A11y, Swiper as SwiperInstance } from 'swiper';
 
 interface TourGalleryProps {
 	tour: Tour;
@@ -11,40 +13,45 @@ interface TourGalleryProps {
 
 const TourGallery = ({ tour }: TourGalleryProps) => {
 	const { t } = useI18n();
-	const [activeIndex, setActiveIndex] = useState<number | null>(null);
+	const [activeModalIdx, setActiveModalIdx] = useState<number | null>(null);
+	const [currentSlide, setCurrentSlide] = useState(0);
+	const swiperRef = useRef<SwiperInstance | null>(null);
 
-	const images = (tour.tourImages || [])
+	const galleryImages = (tour.tourImages || [])
 		.map((image, index) => ({
 			url: getImageUrl(image),
 			title: t('tours.gallery.photoTitle', { tourName: tour.tourName, index: index + 1 }),
+			badge: tour.tourDepartureCity
+				? tour.tourDepartureCity
+				: tour.tourDeparturePlace || '',
 		}))
 		.filter((image) => Boolean(image.url));
 
 	/** HANDLERS **/
-	const close = useCallback(() => setActiveIndex(null), []);
-	const previous = useCallback((event?: React.MouseEvent) => {
+	const closeLightbox = useCallback(() => setActiveModalIdx(null), []);
+	const nextPhoto = useCallback((event?: React.MouseEvent) => {
 		if (event) event.stopPropagation();
-		setActiveIndex((current) => (current !== null ? (current - 1 + images.length) % images.length : null));
-	}, [images.length]);
-	const next = useCallback((event?: React.MouseEvent) => {
+		setActiveModalIdx((current) => (current !== null ? (current + 1) % galleryImages.length : null));
+	}, [galleryImages.length]);
+	const prevPhoto = useCallback((event?: React.MouseEvent) => {
 		if (event) event.stopPropagation();
-		setActiveIndex((current) => (current !== null ? (current + 1) % images.length : null));
-	}, [images.length]);
+		setActiveModalIdx((current) => (current !== null ? (current - 1 + galleryImages.length) % galleryImages.length : null));
+	}, [galleryImages.length]);
 
 	/** KEYBOARD NAVIGATION **/
 	useEffect(() => {
 		const handleKeyDown = (e: KeyboardEvent) => {
-			if (activeIndex === null) return;
-			if (e.key === 'Escape') close();
-			if (e.key === 'ArrowRight') next();
-			if (e.key === 'ArrowLeft') previous();
+			if (activeModalIdx === null) return;
+			if (e.key === 'Escape') closeLightbox();
+			if (e.key === 'ArrowRight') nextPhoto();
+			if (e.key === 'ArrowLeft') prevPhoto();
 		};
 
 		window.addEventListener('keydown', handleKeyDown);
 		return () => window.removeEventListener('keydown', handleKeyDown);
-	}, [activeIndex, close, next, previous]);
+	}, [activeModalIdx, closeLightbox, nextPhoto, prevPhoto]);
 
-	if (!images.length) {
+	if (!galleryImages.length) {
 		return (
 			<div className="tour-gallery-empty-state">
 				<span className="material-symbols-outlined">photo_library</span>
@@ -55,56 +62,112 @@ const TourGallery = ({ tour }: TourGalleryProps) => {
 
 	return (
 		<>
-			<div className="tour-gallery-container">
-				<div className="gallery-layout-grid">
-					<motion.div
-						className="main-gallery-cell"
-						onClick={() => setActiveIndex(0)}
-						whileHover={{ scale: 1.008 }}
-						transition={{ duration: 0.3, ease: appleEase }}
-					>
-						<img src={images[0].url} alt={images[0].title} className="main-gallery-img" />
-						<div className="gallery-gradient-scrim" />
-						<div className="gallery-overlay-meta">
-							<p className="gallery-caption-title">{tour.tourName}</p>
-						</div>
-					</motion.div>
-					<div className="side-gallery-grid">
-						{images.slice(1, 5).map((image, index) => (
-							<motion.div
-								key={image.url}
-								className="side-gallery-cell"
-								onClick={() => setActiveIndex(index + 1)}
-								whileHover={{ scale: 1.015 }}
-								transition={{ duration: 0.3, ease: appleEase }}
+			<div className="tour-gallery-container tour-gallery-swiper-container">
+				<Swiper
+					modules={[Autoplay, Navigation, Pagination, Keyboard, A11y]}
+					onSwiper={(swiper) => (swiperRef.current = swiper)}
+					onSlideChange={(swiper) => setCurrentSlide(swiper.realIndex)}
+					slidesPerView={1}
+					loop={galleryImages.length > 1}
+					speed={650}
+					grabCursor={true}
+					autoplay={
+						galleryImages.length > 1
+							? {
+									delay: 4000,
+									disableOnInteraction: false,
+									pauseOnMouseEnter: true,
+							  }
+							: false
+					}
+					pagination={{
+						clickable: true,
+						el: '.gallery-swiper-pagination',
+					}}
+					className="tour-gallery-swiper property-gallery-swiper"
+				>
+					{galleryImages.map((image, index) => (
+						<SwiperSlide key={`${image.url}-${index}`}>
+							<div
+								className="gallery-slide-cell"
+								onClick={() => setActiveModalIdx(index)}
 							>
-								<img src={image.url} alt={image.title} className="side-gallery-img" />
-								<div className="side-gradient-scrim" />
-								<div className="side-caption-meta">
-									<p className="side-caption-text">{t('tours.gallery.photoIndex', { index: index + 2 })}</p>
-								</div>
-							</motion.div>
-						))}
-					</div>
+								<img src={image.url} alt={image.title} className="gallery-slide-img" />
+								<div className="gallery-gradient-scrim" />
+							</div>
+						</SwiperSlide>
+					))}
+				</Swiper>
+
+				{/* Overlay Meta (Departure Badge & Tour Title) */}
+				<div className="gallery-overlay-meta">
+					{galleryImages[currentSlide]?.badge ? (
+						<span className="gallery-badge-pill">{galleryImages[currentSlide].badge}</span>
+					) : null}
+					<p className="gallery-caption-title">{tour.tourName}</p>
 				</div>
+
+				{/* Manual Swiper Navigation Arrows */}
+				{galleryImages.length > 1 ? (
+					<>
+						<button
+							type="button"
+							className="gallery-swiper-nav-btn prev"
+							aria-label="Previous photo"
+							onClick={(e) => {
+								e.stopPropagation();
+								swiperRef.current?.slidePrev();
+							}}
+						>
+							<span className="material-symbols-outlined">chevron_left</span>
+						</button>
+						<button
+							type="button"
+							className="gallery-swiper-nav-btn next"
+							aria-label="Next photo"
+							onClick={(e) => {
+								e.stopPropagation();
+								swiperRef.current?.slideNext();
+							}}
+						>
+							<span className="material-symbols-outlined">chevron_right</span>
+						</button>
+					</>
+				) : null}
+
+				{/* Top Right: Slide Counter */}
+				{galleryImages.length > 1 ? (
+					<div className="gallery-counter-pill">
+						<span className="material-symbols-outlined">photo_camera</span>
+						<span>{currentSlide + 1} / {galleryImages.length}</span>
+					</div>
+				) : null}
+
+				{/* Bottom Right: View All Photos Button */}
 				<motion.button
 					type="button"
 					className="view-all-photos-btn"
-					onClick={() => setActiveIndex(0)}
+					onClick={() => setActiveModalIdx(currentSlide)}
 					whileHover={{ scale: 1.03, y: -2 }}
 					whileTap={{ scale: 0.97 }}
 					transition={{ duration: 0.2, ease: appleEase }}
 				>
 					<span className="material-symbols-outlined">photo_library</span>
-					<span>{t('tours.gallery.viewAllPhotos', { count: images.length })}</span>
+					<span>{t('tours.gallery.viewAllPhotos', { count: galleryImages.length })}</span>
 				</motion.button>
+
+				{/* Center: Swiper Pagination Bullets */}
+				{galleryImages.length > 1 ? (
+					<div className="gallery-swiper-pagination" />
+				) : null}
 			</div>
 
+			{/* Fullscreen Lightbox Modal */}
 			<AnimatePresence>
-				{activeIndex !== null ? (
+				{activeModalIdx !== null ? (
 					<motion.div
 						className="tour-lightbox-modal"
-						onClick={close}
+						onClick={closeLightbox}
 						role="dialog"
 						aria-modal="true"
 						aria-label={t('tours.gallery.tourPhotos')}
@@ -125,17 +188,17 @@ const TourGallery = ({ tour }: TourGalleryProps) => {
 								className="lightbox-close-btn"
 								type="button"
 								aria-label={t('tours.gallery.closePhotos')}
-								onClick={close}
+								onClick={closeLightbox}
 							>
 								<span className="material-symbols-outlined">close</span>
 							</button>
 
-							{images.length > 1 ? (
+							{galleryImages.length > 1 ? (
 								<button
 									className="lightbox-nav-btn prev"
 									type="button"
 									aria-label={t('tours.gallery.previousPhoto')}
-									onClick={previous}
+									onClick={prevPhoto}
 								>
 									<span className="material-symbols-outlined">chevron_left</span>
 								</button>
@@ -144,9 +207,9 @@ const TourGallery = ({ tour }: TourGalleryProps) => {
 							<div className="lightbox-image-wrapper">
 								<AnimatePresence mode="wait">
 									<motion.img
-										key={activeIndex}
-										src={images[activeIndex].url}
-										alt={images[activeIndex].title}
+										key={activeModalIdx}
+										src={galleryImages[activeModalIdx].url}
+										alt={galleryImages[activeModalIdx].title}
 										className="lightbox-img"
 										initial={{ opacity: 0 }}
 										animate={{ opacity: 1 }}
@@ -156,18 +219,18 @@ const TourGallery = ({ tour }: TourGalleryProps) => {
 								</AnimatePresence>
 								<div className="lightbox-caption">
 									<span className="lightbox-counter">
-										{activeIndex + 1} / {images.length}
+										{activeModalIdx + 1} / {galleryImages.length}
 									</span>
-									<h4>{images[activeIndex].title}</h4>
+									<h4>{galleryImages[activeModalIdx].title}</h4>
 								</div>
 							</div>
 
-							{images.length > 1 ? (
+							{galleryImages.length > 1 ? (
 								<button
 									className="lightbox-nav-btn next"
 									type="button"
 									aria-label={t('tours.gallery.nextPhoto')}
-									onClick={next}
+									onClick={nextPhoto}
 								>
 									<span className="material-symbols-outlined">chevron_right</span>
 								</button>

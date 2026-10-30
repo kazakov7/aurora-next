@@ -366,9 +366,6 @@ const CommunityPage: NextPage = () => {
                 </div>
               ) : articles.length > 0 ? (
                 <div className="community-cards-stack" style={{ position: "relative" }}>
-                  {loading && (
-                    <LoadingSpinner overlay size="md" label={t("common.updating")} />
-                  )}
                   {articles.map((article) => (
                     <CommunityCard
                       key={article._id}

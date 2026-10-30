@@ -918,15 +918,76 @@
 
             .like-btn-wrapper {
               position: absolute;
-              top: 16px;
-              right: 16px;
+              top: 14px;
+              right: 14px;
               z-index: 10;
-            }
+              display: flex;
+              align-items: center;
+              justify-content: center;
 
-            .stay-like-btn {
-              background-color: rgba(255, 255, 255, 0.9);
-              box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-              border-radius: 50%;
+              .stay-like-btn,
+              .btn-like-standard.stay-like-btn {
+                width: 34px !important;
+                height: 34px !important;
+                min-width: 34px !important;
+                max-width: 34px !important;
+                min-height: 34px !important;
+                max-height: 34px !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                box-sizing: border-box !important;
+                border-radius: 50% !important;
+                aspect-ratio: 1/1 !important;
+                background: rgba(255, 255, 255, 0.92) !important;
+                backdrop-filter: blur(8px) !important;
+                -webkit-backdrop-filter: blur(8px) !important;
+                border: 1px solid rgba(255, 255, 255, 0.85) !important;
+                box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12) !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                cursor: pointer !important;
+                transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+
+                .material-symbols-outlined {
+                  font-size: 19px !important;
+                  width: 19px !important;
+                  height: 19px !important;
+                  line-height: 19px !important;
+                  display: flex !important;
+                  align-items: center !important;
+                  justify-content: center !important;
+                  color: #475569 !important;
+                  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 20 !important;
+                  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s ease !important;
+                }
+
+                &:hover {
+                  background: #ffffff !important;
+                  transform: scale(1.1) !important;
+                  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.16) !important;
+
+                  .material-symbols-outlined {
+                    color: #e11d48 !important;
+                  }
+                }
+
+                &:active {
+                  transform: scale(0.92) !important;
+                }
+
+                &.liked {
+                  background: #ffffff !important;
+                  border-color: rgba(225, 29, 72, 0.25) !important;
+                  box-shadow: 0 2px 8px rgba(225, 29, 72, 0.25) !important;
+
+                  .material-symbols-outlined {
+                    color: #e11d48 !important;
+                    font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 20 !important;
+                    animation: heartPulse 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+                  }
+                }
+              }
             }
           }
 

@@ -5,7 +5,11 @@ import { useRouter } from "next/router";
 import { useQuery, useMutation, useReactiveVar } from "@apollo/client";
 import { userVar } from "../../apollo/store";
 import { GET_PROPERTY, GET_TOUR } from "../../apollo/user/query";
-import { START_PROPERTY_PAYMENT, START_TOUR_PAYMENT } from "../../apollo/user/mutation";
+import {
+  CONFIRM_STRIPE_PAYMENT,
+  START_PROPERTY_PAYMENT,
+  START_TOUR_PAYMENT,
+} from "../../apollo/user/mutation";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import { sweetErrorAlert, sweetTopSmallSuccessAlert } from "../../libs/sweetAlert";
@@ -32,7 +36,7 @@ const generateUUID = () => {
 
 
 interface CheckoutFormProps {
-  onPaymentSubmitted: () => Promise<void>;
+  onPaymentSubmitted: (paymentIntentId: string) => Promise<void>;
   paymentAmount: number;
 }
 
@@ -41,10 +45,17 @@ const CheckoutForm = ({ onPaymentSubmitted, paymentAmount }: CheckoutFormProps) 
   const stripe = useStripe();
   const elements = useElements();
   const [submitting, setSubmitting] = useState(false);
+  const [paymentElementReady, setPaymentElementReady] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!stripe || !elements || submitting) return;
+    if (!stripe || !elements || submitting || !paymentElementReady) return;
+
+    const paymentElement = elements.getElement(PaymentElement);
+    if (!paymentElement) {
+      setPaymentElementReady(false);
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -56,7 +67,7 @@ const CheckoutForm = ({ onPaymentSubmitted, paymentAmount }: CheckoutFormProps) 
       if (paymentIntent?.status !== 'succeeded') {
         throw new Error(t("checkout.stillProcessing"));
       }
-      await onPaymentSubmitted();
+      await onPaymentSubmitted(paymentIntent.id);
     } catch (err: any) {
       sweetErrorAlert(tError(err, "checkout.paymentFailed"));
     } finally {
@@ -66,10 +77,10 @@ const CheckoutForm = ({ onPaymentSubmitted, paymentAmount }: CheckoutFormProps) 
 
   return (
     <form onSubmit={handleSubmit} style={{ marginTop: '24px' }}>
-      <PaymentElement />
+      <PaymentElement onReady={() => setPaymentElementReady(true)} />
       <button 
         type="submit" 
-        disabled={!stripe || submitting}
+        disabled={!stripe || !paymentElementReady || submitting}
         style={{
           width: '100%',
           marginTop: '24px',
@@ -80,10 +91,14 @@ const CheckoutForm = ({ onPaymentSubmitted, paymentAmount }: CheckoutFormProps) 
           borderRadius: '8px',
           fontSize: '15px',
           fontWeight: 600,
-          cursor: submitting ? 'not-allowed' : 'pointer'
+          cursor: !paymentElementReady || submitting ? 'not-allowed' : 'pointer'
         }}
       >
-        {submitting ? t("payment.processing") : t("payment.payAmount", { paymentAmount: paymentAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
+        {submitting
+          ? t("payment.processing")
+          : !paymentElementReady
+            ? t("checkout.initializingSecurePayment")
+            : t("payment.payAmount", { paymentAmount: paymentAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
       </button>
     </form>
   );
@@ -118,6 +133,7 @@ const CheckoutPage = () => {
 
   const [startPropPayment] = useMutation(START_PROPERTY_PAYMENT);
   const [startTourPayment] = useMutation(START_TOUR_PAYMENT);
+  const [confirmStripePayment] = useMutation(CONFIRM_STRIPE_PAYMENT);
 
   const [clientSecret, setClientSecret] = useState('');
   const [initializing, setInitializing] = useState(false);
@@ -220,8 +236,8 @@ const CheckoutPage = () => {
   const currency = serverCharge?.currency || (isProperty ? item.currency : item.tourCurrency);
   const totalAmount = serverCharge?.amount ?? (isProperty ? price * nights : price * Number(guests));
 
-  const handlePaymentSubmitted = async () => {
-    // Stripe's client response is not the booking authority. The webhook confirms it server-side.
+  const handlePaymentSubmitted = async (paymentIntentId: string) => {
+    await confirmStripePayment({ variables: { paymentIntentId } });
     setPaymentSubmitted(true);
     await sweetTopSmallSuccessAlert(t("checkout.paymentReceivedToast"), 2000);
   };

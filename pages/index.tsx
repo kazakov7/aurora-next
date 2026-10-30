@@ -13,17 +13,17 @@ import {
   GET_POPULAR_DESTINATIONS_BY_BOOKINGS,
   GET_TOP_AGENTS,
   GET_TOP_PROPERTIES,
-  GET_TOP_TOURS,
   GET_TOP_TRAVELERS,
   GET_TRENDING_DESTINATIONS,
 } from "../apollo/ranking/query";
+import { GET_TOURS } from "../apollo/user/query";
 import { Destination } from "../libs/types/destination/destination";
 import { Property } from "../libs/types/property/property";
 import { Tour } from "../libs/types/tour/tour";
 import { Member } from "../libs/types/member/member";
 import { RankingAgent, RankingList } from "../libs/types/ranking/ranking";
 import { AgentType } from "../libs/enums/agent.enum";
-import AuroraLogo3D from "@/libs/components/AuroraLogo3D";
+import { Direction } from "../libs/enums/common.enum";
 
 const rankingOptions = {
   fetchPolicy: "cache-and-network" as const,
@@ -47,9 +47,17 @@ const Home: NextPage<HomeProps> = ({ authChecked }) => {
     GET_TOP_PROPERTIES,
     { ...rankingOptions, variables: { input: { limit: 8 } } },
   );
-  const tours = useQuery<{ getTopTours?: RankingList<Tour> }>(GET_TOP_TOURS, {
+  const tours = useQuery<{ getTours?: RankingList<Tour> }>(GET_TOURS, {
     ...rankingOptions,
-    variables: { input: { limit: 8 } },
+    variables: {
+      input: {
+        page: 1,
+        limit: 8,
+        sort: "tourViews",
+        direction: Direction.DESC,
+        search: {},
+      },
+    },
   });
   const travelers = useQuery<{ getTopTravelers?: RankingList<Member> }>(
     GET_TOP_TRAVELERS,
@@ -95,7 +103,7 @@ const Home: NextPage<HomeProps> = ({ authChecked }) => {
         error={properties.error}
       />
       <Experiences
-        tours={tours.data?.getTopTours?.list ?? []}
+        tours={tours.data?.getTours?.list ?? []}
         loading={tours.loading}
         error={tours.error}
       />

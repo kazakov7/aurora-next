@@ -16,8 +16,15 @@ const DestinationCities = ({ destination, cities }: DestinationCitiesProps) => {
 	return (
 		<section className="destination-cities-section" id="cities">
 			<div className="cities-header-row">
-				<h2 className="cities-main-heading">{t('destinations.cities.explore', { destinationCountry: destination.destinationCountry })}</h2>
-				<p className="cities-subheading">{t('destinations.cities.subtitle')}</p>
+				<div>
+					<span className="section-eyebrow">
+						{destination.destinationCountry}
+					</span>
+					<h2 className="cities-main-heading">
+						{t('destinations.cities.explore', { destinationCountry: destination.destinationCountry })}
+					</h2>
+					<p className="cities-subheading">{t('destinations.cities.subtitle')}</p>
+				</div>
 			</div>
 
 			<div className="cities-cards-grid">
@@ -37,8 +44,12 @@ const DestinationCities = ({ destination, cities }: DestinationCitiesProps) => {
 											e.target.src = fallback;
 										}}
 									/>
-									<div className="city-image-scrim"></div>
-									<div className="city-name-overlay">{city.destinationName}</div>
+									<div className="city-image-scrim" />
+									<div className="city-badge-chip">
+										<span className="material-symbols-outlined pin-icon">location_on</span>
+										<span>{destination.destinationCountry}</span>
+									</div>
+									<h3 className="city-name-overlay">{city.destinationName}</h3>
 								</div>
 
 								<div className="city-info-body">

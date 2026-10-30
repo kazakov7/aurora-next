@@ -47,24 +47,25 @@
   }
 
   &.liked {
-    background-color: #ba1a1a !important; /* RED BACKGROUND WHEN LIKED */
-    color: #ffffff !important;
-    border-color: #ba1a1a !important;
-    box-shadow: 0 2px 6px rgba(186, 26, 26, 0.25);
+    background-color: #ffffff !important;
+    color: #e11d48 !important;
+    border-color: rgba(225, 29, 72, 0.3) !important;
+    box-shadow: 0 2px 8px rgba(225, 29, 72, 0.22);
 
     .material-symbols-outlined {
-      color: #ffffff !important;
+      color: #e11d48 !important;
       font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
       animation: heartPulse 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     }
 
     .like-count {
-      color: #ffffff !important;
+      color: #e11d48 !important;
     }
 
     &:hover {
-      background-color: #d32f2f !important;
-      color: #ffffff !important;
+      background-color: #ffffff !important;
+      border-color: rgba(225, 29, 72, 0.5) !important;
+      box-shadow: 0 3px 10px rgba(225, 29, 72, 0.28);
     }
   }
 

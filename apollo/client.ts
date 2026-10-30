@@ -39,6 +39,7 @@ const SILENT_ERROR_OPERATIONS = [
   "Unsubscribe",
   "CreateComment",
   "SubmitRating",
+  "ConfirmStripePayment",
   "VerifyMemberSession",
 ];
 /** Credential exchanges legitimately answer UNAUTHENTICATED without meaning the stored session expired **/

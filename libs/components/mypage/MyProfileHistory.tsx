@@ -1,19 +1,24 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/router';
-import { useQuery, useReactiveVar } from '@apollo/client';
+import { useQuery, useMutation, useReactiveVar } from '@apollo/client';
 import { GET_VISITED } from '../../../apollo/user/query';
+import { LIKE_TARGET_PROPERTY } from '../../../apollo/user/mutation';
 import { userVar } from '../../../apollo/store';
 import { DEFAULT_PROPERTY_IMAGE, getImageUrl } from '../../config';
 import { Property } from '../../types/property/property';
 import { useI18n } from '../../i18n';
+import WishlistPlaceCard from './WishlistPlaceCard';
+import { sweetMixinErrorAlert } from '../../sweetAlert';
 
 const MyProfileHistory: React.FC = () => {
-	const { t } = useI18n();
+	const { t, tError } = useI18n();
 	const user = useReactiveVar(userVar);
 	const router = useRouter();
+	const [updatingLikeIds, setUpdatingLikeIds] = useState<Record<string, boolean>>({});
 
 	/** APOLLO REQUESTS **/
-	const { data, loading, error } = useQuery(GET_VISITED, {
+	const [likeTargetProperty] = useMutation(LIKE_TARGET_PROPERTY);
+	const { data, loading, error, refetch } = useQuery(GET_VISITED, {
 		fetchPolicy: 'network-only',
 		variables: {
 			input: {
@@ -27,6 +32,26 @@ const MyProfileHistory: React.FC = () => {
 
 	const visitedProperties: Property[] = data?.getVisited?.list || [];
 	const total = data?.getVisited?.metaCounter?.[0]?.total ?? visitedProperties.length;
+
+	const handleLikeToggle = async (e: React.MouseEvent, id: string) => {
+		e.stopPropagation();
+		if (!user?._id) {
+			sweetMixinErrorAlert(t('common.pleaseLogInFirst'));
+			return;
+		}
+		if (updatingLikeIds[id]) return;
+
+		setUpdatingLikeIds((prev) => ({ ...prev, [id]: true }));
+
+		try {
+			await likeTargetProperty({ variables: { propertyId: id } });
+			await refetch();
+		} catch (err: any) {
+			sweetMixinErrorAlert(tError(err, 'common.errorOccurred'));
+		} finally {
+			setUpdatingLikeIds((prev) => ({ ...prev, [id]: false }));
+		}
+	};
 
 	return (
 		<div>
@@ -42,27 +67,34 @@ const MyProfileHistory: React.FC = () => {
 			) : error ? (
 				<div className="profile-empty-state"><h3>{t('profile.history.unavailable')}</h3><p>{error?.message}</p></div>
 			) : visitedProperties.length > 0 ? (
-				<div className="booking-cards-stack">
+				<div className="wishlist-cards-grid">
 					{visitedProperties.map((item) => {
 						const title = item.propertyName;
 						const loc = item.propertyAddress || item.propertyCity || t('common.locationNotProvided');
-						const img = getImageUrl(item.propertyImages?.[0], DEFAULT_PROPERTY_IMAGE);
+						const mappedImages =
+							item.propertyImages && item.propertyImages.length > 0
+								? item.propertyImages.map((img: string) => getImageUrl(img))
+								: [getImageUrl(DEFAULT_PROPERTY_IMAGE)];
+
+						const isLiked = Boolean(item?.meLiked?.[0]?.myFavorite);
 
 						return (
-							<article key={`property-${item._id}`} className="booking-card-item" onClick={() => router.push(`/property/detail?id=${item._id}`)}>
-								<div className="card-img-box">
-									<img src={img} alt={title} />
-									<span className="rating-badge">{t('common.hotelBadge')}</span>
-								</div>
-								<div className="card-middle-info">
-									<h3 className="booking-title">{title}</h3>
-									<p className="location-line">
-										<span className="material-symbols-outlined">location_on</span>
-										<span>{loc}</span>
-									</p>
-									<p style={{ margin: 0, fontSize: '13px', color: '#707881' }}>{t('profile.recentlyViewed')}</p>
-								</div>
-							</article>
+							<WishlistPlaceCard
+								key={`property-${item._id}`}
+								images={mappedImages}
+								tags={[item.propertyType || 'HOTEL']}
+								rating={item.propertyRating ?? 0}
+								title={title}
+								dateRange={item.propertyType || t('common.hotelBadge')}
+								hostType={loc}
+								description={item.propertyDesc || t('profile.wishlist.noDescriptionProvided')}
+								pricePerNight={item.pricePerNight || 0}
+								currency={item.currency || 'USD'}
+								priceUnit={t('common.perNight')}
+								isLiked={isLiked}
+								onLikeToggle={(e) => handleLikeToggle(e, item._id)}
+								onClick={() => router.push(`/property/detail?id=${item._id}`)}
+							/>
 						);
 					})}
 				</div>

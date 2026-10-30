@@ -47,6 +47,8 @@ const Hero = ({ destinations }: HeroProps) => {
   const typeRef = useRef<HTMLDivElement>(null);
   const locationRef = useRef<HTMLDivElement>(null);
   const guestsRef = useRef<HTMLDivElement>(null);
+  const checkInInputRef = useRef<HTMLInputElement>(null);
+  const checkOutInputRef = useRef<HTMLInputElement>(null);
 
   /** Destinations API'dan keladigan real manzillar **/
   const locationOptions = [
@@ -85,6 +87,45 @@ const Hero = ({ destinations }: HeroProps) => {
   }, []);
 
   /** HANDLERS **/
+  const handleCheckInChange = (value: string) => {
+    setCheckIn(value);
+    if (checkOut && value > checkOut) {
+      setCheckOut("");
+    }
+  };
+
+  const handleCheckOutChange = (value: string) => {
+    setCheckOut(value);
+  };
+
+  const openMobileDatePicker = (input: HTMLInputElement | null) => {
+    if (!input) return;
+
+    try {
+      input.showPicker?.();
+    } catch {
+      input.focus();
+    }
+  };
+
+  const handleMobileDateClick = () => {
+    if (!checkIn || checkOut) {
+      if (checkIn && checkOut) setCheckOut("");
+      openMobileDatePicker(checkInInputRef.current);
+      return;
+    }
+
+    openMobileDatePicker(checkOutInputRef.current);
+  };
+
+  const handleMobileDateKeyDown = (
+    event: React.KeyboardEvent<HTMLDivElement>,
+  ) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    handleMobileDateClick();
+  };
+
   const searchHandler = () => {
     const searchObj: Record<string, unknown> = {};
     if (location) searchObj.propertyCityList = [location];
@@ -315,7 +356,15 @@ const Hero = ({ destinations }: HeroProps) => {
               </div>
 
               {/* DATES FIELD */}
-              <div className="filter-item date-item">
+              <div
+                className="filter-item date-item"
+                role={device === "mobile" ? "button" : undefined}
+                tabIndex={device === "mobile" ? 0 : undefined}
+                onClick={device === "mobile" ? handleMobileDateClick : undefined}
+                onKeyDown={
+                  device === "mobile" ? handleMobileDateKeyDown : undefined
+                }
+              >
                 <CalendarMonthIcon className="item-icon" />
                 <div className="item-text">
                   <span className="label">{t("home.hero.dates")}</span>
@@ -332,24 +381,23 @@ const Hero = ({ destinations }: HeroProps) => {
                         </span>
                       )}
                       <input
+                        ref={checkInInputRef}
                         type="date"
                         value={checkIn}
-                        onChange={(e) => {
-                          setCheckIn(e.target.value);
-                          if (checkOut && e.target.value > checkOut) {
-                            setCheckOut("");
-                          }
-                        }}
-                        className="date-input-overlay checkin-overlay"
-                        aria-label={t("home.hero.checkIn")}
+                        onChange={(e) => handleCheckInChange(e.target.value)}
+                        className="mobile-date-picker-input"
+                        tabIndex={-1}
+                        aria-hidden="true"
                       />
                       <input
+                        ref={checkOutInputRef}
                         type="date"
                         value={checkOut}
                         min={checkIn || undefined}
-                        onChange={(e) => setCheckOut(e.target.value)}
-                        className="date-input-overlay checkout-overlay"
-                        aria-label={t("home.hero.checkOut")}
+                        onChange={(e) => handleCheckOutChange(e.target.value)}
+                        className="mobile-date-picker-input"
+                        tabIndex={-1}
+                        aria-hidden="true"
                       />
                     </div>
                   ) : (
@@ -362,12 +410,7 @@ const Hero = ({ destinations }: HeroProps) => {
                             e.currentTarget.showPicker?.();
                           } catch {}
                         }}
-                        onChange={(e) => {
-                          setCheckIn(e.target.value);
-                          if (checkOut && e.target.value > checkOut) {
-                            setCheckOut("");
-                          }
-                        }}
+                        onChange={(e) => handleCheckInChange(e.target.value)}
                         className="date-input"
                         aria-label={t("home.hero.checkIn")}
                       />
@@ -381,7 +424,7 @@ const Hero = ({ destinations }: HeroProps) => {
                             e.currentTarget.showPicker?.();
                           } catch {}
                         }}
-                        onChange={(e) => setCheckOut(e.target.value)}
+                        onChange={(e) => handleCheckOutChange(e.target.value)}
                         className="date-input"
                         aria-label={t("home.hero.checkOut")}
                       />

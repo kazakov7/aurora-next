@@ -8,7 +8,7 @@ import { useNotificationRealtime } from "../../hooks/useNotificationRealtime";
 import { GET_UNREAD_NOTIFICATION_COUNT } from "../../../apollo/user/query";
 import Link from "next/link";
 import { DEFAULT_USER_AVATAR, getImageUrl } from "../../config";
-import AuroraLogo3D from "../AuroraLogo3D";
+import AuroraLogo from "../AuroraLogo";
 import { useI18n } from "../../i18n";
 import useDeviceDetect from "../../hooks/useDeviceDetect";
 import AdminMobileRestricted from "../admin/AdminMobileRestricted";
@@ -150,9 +150,7 @@ const withAdminLayout = (Component: any) => {
             <div className="sidebar-top">
               <div className="brand-box">
                 <Link href="/" className="logo-link">
-                  <section style={{ height: 80 }}>
-                    <AuroraLogo3D />
-                  </section>
+                  <AuroraLogo />
                 </Link>
               </div>
 

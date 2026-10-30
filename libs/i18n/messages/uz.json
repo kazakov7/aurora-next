@@ -801,6 +801,7 @@
       "evaluationsFor_one": "{{name}} uchun {{count}} ta sharh"
     },
     "gallery": {
+      "photoOf": "Rasm {{current}} / {{total}}",
       "photoTitle": "{{propertyName}} · {{index}}-rasm",
       "noPhotos": "Bu mehmonxona rasmlari hali mavjud emas.",
       "photoIndex": "{{index}}-rasm",

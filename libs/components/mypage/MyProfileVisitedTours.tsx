@@ -1,19 +1,24 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/router';
-import { useQuery, useReactiveVar } from '@apollo/client';
+import { useQuery, useMutation, useReactiveVar } from '@apollo/client';
 import { GET_VISITED_TOURS } from '../../../apollo/user/query';
+import { LIKE_TARGET_TOUR } from '../../../apollo/user/mutation';
 import { userVar } from '../../../apollo/store';
 import { DEFAULT_TOUR_IMAGE, getImageUrl } from '../../config';
 import { Tour } from '../../types/tour/tour';
 import { useI18n } from '../../i18n';
+import WishlistPlaceCard from './WishlistPlaceCard';
+import { sweetMixinErrorAlert } from '../../sweetAlert';
 
 const MyProfileVisitedTours: React.FC = () => {
-	const { t } = useI18n();
+	const { t, tError, formatDate } = useI18n();
 	const user = useReactiveVar(userVar);
 	const router = useRouter();
+	const [updatingLikeIds, setUpdatingLikeIds] = useState<Record<string, boolean>>({});
 
 	/** APOLLO REQUESTS **/
-	const { data, loading, error } = useQuery(GET_VISITED_TOURS, {
+	const [likeTargetTour] = useMutation(LIKE_TARGET_TOUR);
+	const { data, loading, error, refetch } = useQuery(GET_VISITED_TOURS, {
 		fetchPolicy: 'network-only',
 		variables: {
 			input: {
@@ -27,6 +32,26 @@ const MyProfileVisitedTours: React.FC = () => {
 
 	const visitedTours: Tour[] = data?.getVisitedTours?.list || [];
 	const total = data?.getVisitedTours?.metaCounter?.[0]?.total ?? visitedTours.length;
+
+	const handleLikeToggle = async (e: React.MouseEvent, id: string) => {
+		e.stopPropagation();
+		if (!user?._id) {
+			sweetMixinErrorAlert(t('common.pleaseLogInFirst'));
+			return;
+		}
+		if (updatingLikeIds[id]) return;
+
+		setUpdatingLikeIds((prev) => ({ ...prev, [id]: true }));
+
+		try {
+			await likeTargetTour({ variables: { tourId: id } });
+			await refetch();
+		} catch (err: any) {
+			sweetMixinErrorAlert(tError(err, 'common.errorOccurred'));
+		} finally {
+			setUpdatingLikeIds((prev) => ({ ...prev, [id]: false }));
+		}
+	};
 
 	return (
 		<div>
@@ -42,27 +67,37 @@ const MyProfileVisitedTours: React.FC = () => {
 			) : error ? (
 				<div className="profile-empty-state"><h3>{t('profile.visitedTours.unavailable')}</h3><p>{error?.message}</p></div>
 			) : visitedTours.length > 0 ? (
-				<div className="booking-cards-stack">
+				<div className="wishlist-cards-grid">
 					{visitedTours.map((item) => {
 						const title = item.tourName;
 						const loc = item.tourDestinationCity || item.tourDepartureCity || t('common.locationNotProvided');
-						const img = getImageUrl(item.tourImages?.[0], DEFAULT_TOUR_IMAGE);
+						const mappedImages =
+							item.tourImages && item.tourImages.length > 0
+								? item.tourImages.map((img: string) => getImageUrl(img))
+								: [getImageUrl(DEFAULT_TOUR_IMAGE)];
+						const dateRange =
+							item.tourStartDate && item.tourEndDate
+								? `${formatDate(item.tourStartDate)} – ${formatDate(item.tourEndDate)}`
+								: t('common.tourBadge');
+						const isLiked = Boolean(item?.meLiked?.[0]?.myFavorite);
 
 						return (
-							<article key={`tour-${item._id}`} className="booking-card-item" onClick={() => router.push(`/tour/detail?id=${item._id}`)}>
-								<div className="card-img-box">
-									<img src={img} alt={title} />
-									<span className="rating-badge">{t('common.tourBadge')}</span>
-								</div>
-								<div className="card-middle-info">
-									<h3 className="booking-title">{title}</h3>
-									<p className="location-line">
-										<span className="material-symbols-outlined">location_on</span>
-										<span>{loc}</span>
-									</p>
-									<p style={{ margin: 0, fontSize: '13px', color: '#707881' }}>{t('profile.recentlyViewed')}</p>
-								</div>
-							</article>
+							<WishlistPlaceCard
+								key={`tour-${item._id}`}
+								images={mappedImages}
+								tags={['TOUR']}
+								rating={item.tourRating ?? 0}
+								title={title}
+								dateRange={dateRange}
+								hostType={loc}
+								description={item.tourDesc || t('profile.wishlist.noDescriptionProvided')}
+								pricePerNight={item.tourPrice || 0}
+								currency={item.tourCurrency || 'USD'}
+								priceUnit={t('profile.wishlist.perPerson')}
+								isLiked={isLiked}
+								onLikeToggle={(e) => handleLikeToggle(e, item._id)}
+								onClick={() => router.push(`/tour/detail?id=${item._id}`)}
+							/>
 						);
 					})}
 				</div>

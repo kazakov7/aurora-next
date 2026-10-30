@@ -152,6 +152,7 @@ const MyProfileFollowing: React.FC = () => {
 
 								<div className="actions-right">
 									<FollowButton 
+										size="sm"
 										isFollowing={isCurrentlyFollowing} 
 										onClick={() => handleToggleFollow(targetId, targetNick, isCurrentlyFollowing)} 
 									/>

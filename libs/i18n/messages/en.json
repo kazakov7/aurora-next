@@ -801,6 +801,7 @@
       "evaluationsFor_one": "{{count}} evaluation for {{name}}"
     },
     "gallery": {
+      "photoOf": "Photo {{current}} of {{total}}",
       "photoTitle": "{{propertyName}} · Photo {{index}}",
       "noPhotos": "Photos for this hotel are not available yet.",
       "photoIndex": "Photo {{index}}",

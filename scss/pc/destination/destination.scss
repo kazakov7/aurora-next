@@ -389,27 +389,49 @@
         width: 32px;
         height: 32px;
         border-radius: 50%;
-        background: rgba(255, 255, 255, 0.88);
-        backdrop-filter: blur(4px);
-        border: none;
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.8);
         display: flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        color: $on-surface;
-        transition: all 0.2s ease;
+        color: $on-surface-variant;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
 
         .material-symbols-outlined {
           font-size: 18px;
+          color: #334155;
+          font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+          transition: transform 0.2s ease, color 0.2s ease;
         }
 
         &:hover {
-          color: $error;
-          transform: scale(1.1);
+          transform: scale(1.08);
+          background: #ffffff;
+          box-shadow: 0 4px 10px rgba(15, 23, 42, 0.18);
+
+          .material-symbols-outlined {
+            color: #e11d48;
+            transform: scale(1.1);
+          }
+        }
+
+        &:active {
+          transform: scale(0.92);
         }
 
         &.liked {
-          color: $error;
+          background: #ffffff;
+          border-color: rgba(225, 29, 72, 0.25);
+          box-shadow: 0 2px 8px rgba(225, 29, 72, 0.22);
+
+          .material-symbols-outlined {
+            color: #e11d48;
+            font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24 !important;
+          }
         }
       }
     }

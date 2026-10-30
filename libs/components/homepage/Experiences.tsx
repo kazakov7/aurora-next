@@ -72,7 +72,7 @@ const Experiences = ({ tours, loading, error }: ExperiencesProps) => {
         ) : null}
 
         {tours.length > 0 ? (
-          <div className="aurora-swiper-container">
+          <div className="aurora-swiper-container experiences-swiper">
             <Swiper
               modules={[Navigation, A11y, Keyboard]}
               navigation={{
@@ -104,11 +104,10 @@ const Experiences = ({ tours, loading, error }: ExperiencesProps) => {
 
                 return (
                   <SwiperSlide key={tour._id}>
-                    <HoverLift style={{ width: "100%", height: "100%" }}>
+                    <HoverLift>
                       <Link
                         href={{ pathname: "/tour/detail", query: { id: tour._id } }}
                         className="tour-card"
-                        style={{ width: "100%", height: "100%" }}
                       >
                         <div className="card-image-box">
                           {imageUrl ? (

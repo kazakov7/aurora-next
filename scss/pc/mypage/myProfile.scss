@@ -820,6 +820,20 @@
             gap: 8px;
             flex-shrink: 0;
 
+            .btn-follow-standard {
+              min-width: 88px;
+              height: 32px;
+              padding: 0 14px;
+              font-size: 12px;
+              font-weight: 600;
+              gap: 6px;
+              border-radius: 9999px;
+
+              .material-symbols-outlined {
+                font-size: 16px;
+              }
+            }
+
             .follow-state-btn {
               padding: 6px 16px;
               border-radius: 9999px;
@@ -931,38 +945,53 @@
                 position: absolute;
                 top: 10px;
                 left: 10px;
-                background: rgba(41, 48, 64, 0.8);
+                background: rgba(20, 27, 43, 0.72);
                 backdrop-filter: blur(8px);
+                -webkit-backdrop-filter: blur(8px);
                 color: #ffffff;
                 font-size: 11px;
-                font-weight: 500;
-                padding: 2px 8px;
+                font-weight: 600;
+                padding: 4px 10px;
                 border-radius: 9999px;
+                border: 1px solid rgba(255, 255, 255, 0.2);
+                letter-spacing: 0.3px;
+                z-index: 2;
               }
 
               .thumb-opts-btn {
                 position: absolute;
-                top: 8px;
-                right: 8px;
-                width: 28px;
-                height: 28px;
+                top: 10px;
+                right: 10px;
+                width: 32px;
+                height: 32px;
                 border-radius: 50%;
-                background: rgba(41, 48, 64, 0.6);
-                backdrop-filter: blur(8px);
-                border: none;
-                color: #ffffff;
+                background: rgba(255, 255, 255, 0.92);
+                backdrop-filter: blur(10px);
+                -webkit-backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 255, 255, 0.8);
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+                color: #141b2b;
                 display: flex;
                 align-items: center;
                 justify-content: center;
                 cursor: pointer;
-                transition: background 0.15s;
+                transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                padding: 0;
+                z-index: 2;
 
                 &:hover {
-                  background: rgba(41, 48, 64, 0.9);
+                  background: #ffffff;
+                  transform: scale(1.06);
+                  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
                 }
 
                 .material-symbols-outlined {
-                  font-size: 16px;
+                  font-size: 20px;
+                  color: #141b2b;
+                  line-height: 1;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
                 }
               }
             }
@@ -2296,6 +2325,44 @@
       top: 12px;
       right: 12px;
       z-index: 10;
+
+      .btn-like-standard {
+        width: 32px;
+        height: 32px;
+        min-width: 32px;
+        border-radius: 50%;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+        transition: all 0.2s;
+
+        .material-symbols-outlined {
+          font-size: 17px;
+          color: #1e293b;
+        }
+
+        &:hover {
+          background: #ffffff;
+          transform: scale(1.08);
+          box-shadow: 0 4px 10px rgba(15, 23, 42, 0.16);
+        }
+
+        &.liked {
+          background: #ffffff !important;
+          border-color: rgba(225, 29, 72, 0.25) !important;
+
+          .material-symbols-outlined {
+            color: #e11d48 !important;
+            font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 20 !important;
+          }
+        }
+      }
     }
   }
 

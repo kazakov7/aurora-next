@@ -33,7 +33,8 @@ const MyPage: NextPage = () => {
 
 	const allowedCategories = ['articles', 'followers', 'following', 'wishlist', 'bookings', 'history', 'visitedTours', 'notifications', 'requests', 'settings', 'partner', 'myHotels', 'myTours', 'reservations'];
 	const requestedCategory = (router.query?.category as string) || 'articles';
-	const category = allowedCategories.includes(requestedCategory) ? requestedCategory : 'articles';
+	const matchedCategory = allowedCategories.find((c) => c.toLowerCase() === requestedCategory.toLowerCase());
+	const category = matchedCategory || 'articles';
 
 	/** LIFECYCLES **/
 	useEffect(() => {
@@ -75,6 +76,8 @@ const MyPage: NextPage = () => {
 				return t('profile.page.titleBookings');
 			case 'history':
 				return t('profile.page.titleHistory');
+			case 'visitedTours':
+				return t('profile.visitedTours.title');
 			case 'notifications':
 				return t('profile.page.titleNotifications');
 			case 'requests':

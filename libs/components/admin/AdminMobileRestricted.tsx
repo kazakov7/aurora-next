@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { useI18n } from "../../i18n";
-import AuroraLogo3D from "../AuroraLogo3D";
+import AuroraLogo from "../AuroraLogo";
 import { motion } from "framer-motion";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import ComputerRoundedIcon from "@mui/icons-material/ComputerRounded";
@@ -22,9 +22,7 @@ const AdminMobileRestricted = () => {
 
       <header className="restricted-header">
         <Link href="/" className="restricted-logo-link" aria-label="AURORA Home">
-          <section style={{ height: 64, width: 150 }}>
-            <AuroraLogo3D />
-          </section>
+          <AuroraLogo size={30} />
         </Link>
       </header>
 

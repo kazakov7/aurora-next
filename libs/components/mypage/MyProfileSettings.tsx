@@ -17,6 +17,7 @@ const MyProfileSettings: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [nick, setNick] = useState<string>(user?.memberNick || "");
+  const [fullName, setFullName] = useState<string>(user?.memberFullName || "");
   const [phone, setPhone] = useState<string>(user?.memberPhone || "");
   const [address, setAddress] = useState<string>(user?.memberAddress || "");
   const [desc, setDesc] = useState<string>(user?.memberDesc || "");
@@ -28,11 +29,12 @@ const MyProfileSettings: React.FC = () => {
 
   useEffect(() => {
     setNick(user?.memberNick || "");
+    setFullName(user?.memberFullName || "");
     setPhone(user?.memberPhone || "");
     setAddress(user?.memberAddress || "");
     setDesc(user?.memberDesc || "");
     setImage(user?.memberImage || "");
-  }, [user?._id, user?.memberNick, user?.memberPhone, user?.memberAddress, user?.memberDesc, user?.memberImage]);
+  }, [user?._id, user?.memberNick, user?.memberFullName, user?.memberPhone, user?.memberAddress, user?.memberDesc, user?.memberImage]);
 
   /** HANDLERS **/
   const handleImageUpload = async (e: any) => {
@@ -96,8 +98,8 @@ const MyProfileSettings: React.FC = () => {
       const result = await updateMemberMutation({
         variables: {
           input: {
-            _id: user?._id,
             memberNick: nick.trim(),
+            memberFullName: fullName.trim() || null,
             // Phone is optional: an empty field clears it (null), never stores an empty string
             memberPhone: phone.trim() || null,
             memberAddress: address.trim(),
@@ -180,6 +182,37 @@ const MyProfileSettings: React.FC = () => {
                     style={{ display: 'none' }} 
                 />
              </div>
+          </div>
+
+          <div>
+            <label
+              style={{
+                display: "block",
+                fontSize: "12px",
+                fontWeight: 600,
+                color: "#141b2b",
+                marginBottom: "6px",
+              }}
+            >
+              {t("common.fullName")}
+            </label>
+            <input
+              type="text"
+              value={fullName}
+              maxLength={100}
+              onChange={(e) => setFullName(e.target.value)}
+              style={{
+                width: "100%",
+                height: "44px",
+                padding: "0 14px",
+                background: "#f1f3ff",
+                border: "1px solid transparent",
+                borderRadius: "10px",
+                fontSize: "14px",
+                color: "#141b2b",
+                outline: "none",
+              }}
+            />
           </div>
 
           <div>

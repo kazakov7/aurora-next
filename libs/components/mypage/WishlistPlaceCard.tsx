@@ -139,7 +139,7 @@ const WishlistPlaceCard = ({
 
         {/* Like Button */}
         <div className="top-right-actions" onClick={(e) => e.stopPropagation()}>
-          <LikeButton isLiked={isLiked} onClick={onLikeToggle} />
+          <LikeButton size="sm" isLiked={isLiked} onClick={onLikeToggle} />
         </div>
 
         {/* Pagination Dots */}

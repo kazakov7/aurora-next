@@ -320,6 +320,8 @@
 
 		.footer-container {
 			width: 100%;
+			min-width: 0;
+			padding: 0;
 		}
 
 		.footer-compact-body {
@@ -351,13 +353,14 @@
 			}
 
 			.footer-nav-section {
-				display: flex;
-				flex-direction: row;
-				justify-content: space-between;
+				display: grid;
+				grid-template-columns: repeat(2, minmax(0, 1fr));
 				gap: 16px;
 				width: 100%;
 
 				.footer-nav-group {
+					min-width: 0;
+
 					.nav-heading {
 						font-size: 10px;
 						font-weight: 700;
@@ -377,6 +380,7 @@
 							font-size: 12px;
 							color: $tertiary;
 							text-decoration: none;
+							overflow-wrap: anywhere;
 						}
 					}
 				}
@@ -386,58 +390,96 @@
 
 		.footer-bottom-bar {
 			display: flex;
-			flex-wrap: wrap;
+			flex-direction: column;
 			align-items: center;
-			justify-content: space-between;
-			gap: 8px;
-			padding-top: 10px;
+			gap: 12px;
+			padding-top: 12px;
 			border-top: 1px solid rgba(191, 199, 210, 0.3);
 
 			.copyright-text {
+				order: 3;
+				width: 100%;
 				font-size: 11px;
+				line-height: 16px;
+				text-align: center;
+				text-wrap: balance;
 				margin: 0;
 			}
 
 			.footer-prefs-box {
-				display: inline-flex;
+				order: 1;
+				position: relative;
+				display: grid;
+				grid-template-columns: minmax(0, 1fr) 96px;
 				align-items: center;
-				padding: 3px 6px;
-				gap: 4px;
-				background: #ffffff;
-				border: 1px solid $outline-variant;
-				border-radius: 6px;
+				width: 100%;
+				min-width: 0;
+				padding: 0;
+				gap: 8px;
+				background: transparent;
+				border: none;
+				border-radius: 0;
 
 				.globe-icon {
-					font-size: 14px;
+					position: absolute;
+					left: 12px;
+					top: 50%;
+					transform: translateY(-50%);
+					font-size: 18px;
 					color: $tertiary;
+					pointer-events: none;
 				}
 
 				.locale-select {
-					border: none;
-					background: transparent;
-					font-size: 11px;
-					color: $on-surface;
-					outline: none;
-					padding: 0;
+					width: 100%;
+					min-width: 0;
+					height: 44px;
+					border: 1px solid $outline-variant;
+					border-radius: 10px;
+					background: #ffffff;
+					// Override the general mobile form-size rule for this native select.
+					font-size: 14px !important;
+					font-family: inherit;
+					font-weight: 500;
+					color: $on-surface-variant;
+					padding: 0 10px 0 38px;
+					white-space: nowrap;
+					overflow: hidden;
+					text-overflow: ellipsis;
+
+					&:focus-visible {
+						outline: 2px solid $primary;
+						outline-offset: 2px;
+					}
 				}
 
 				.currency-pill {
-					font-size: 10px;
-					padding: 1px 4px;
+					display: flex;
+					align-items: center;
+					justify-content: center;
+					width: 96px;
+					height: 44px;
+					border: 1px solid $outline-variant;
+					border-radius: 10px;
+					font-size: 14px;
+					line-height: 20px;
+					padding: 0 10px;
 					background: $surface-container;
 					color: $primary;
 					font-weight: 600;
-					border-radius: 3px;
+					white-space: nowrap;
 				}
 			}
 
 			.social-links {
+				order: 2;
 				display: flex;
-				gap: 6px;
+				justify-content: center;
+				gap: 10px;
 
 				.social-btn {
-					width: 26px;
-					height: 26px;
+					width: 32px;
+					height: 32px;
 					border-radius: 50%;
 					background: #ffffff;
 					border: 1px solid $outline-variant;

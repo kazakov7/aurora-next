@@ -413,6 +413,153 @@
         display: flex;
         flex-direction: column;
 
+        /* Followers / Following Header & Controls */
+        .follow-header-section {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          gap: 24px;
+          padding: 4px 0 24px;
+
+          .header-top {
+            min-width: 0;
+
+            .title-group {
+              display: flex;
+              align-items: center;
+              gap: 10px;
+
+              h2 {
+                margin: 0;
+                color: #0f172a;
+                font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+                font-size: 26px;
+                font-weight: 800;
+                line-height: 1.25;
+                letter-spacing: -0.02em;
+              }
+
+              .count-badge {
+                display: inline-flex;
+                align-items: center;
+                min-height: 24px;
+                padding: 3px 11px;
+                border-radius: 9999px;
+                background-color: #e0f2fe;
+                color: #0369a1;
+                font-size: 12px;
+                font-weight: 700;
+                line-height: 1;
+                white-space: nowrap;
+              }
+            }
+
+            .subtitle {
+              margin: 6px 0 0;
+              color: #64748b;
+              font-size: 14px;
+              line-height: 1.45;
+            }
+          }
+
+          .header-filters {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            flex-shrink: 0;
+
+            .search-box {
+              position: relative;
+              display: flex;
+              align-items: center;
+
+              .search-icon {
+                position: absolute;
+                left: 14px;
+                z-index: 1;
+                color: #64748b;
+                font-size: 20px;
+                pointer-events: none;
+              }
+
+              input {
+                width: 290px;
+                height: 44px;
+                box-sizing: border-box;
+                padding: 0 16px 0 44px;
+                border: 1px solid #dbe3ec;
+                border-radius: 12px;
+                outline: none;
+                background-color: #ffffff;
+                color: #0f172a;
+                box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+                font-family: inherit;
+                font-size: 13.5px;
+                transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+                &::placeholder {
+                  color: #94a3b8;
+                }
+
+                &:hover {
+                  border-color: #cbd5e1;
+                }
+
+                &:focus {
+                  border-color: #0284c7;
+                  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+                }
+              }
+            }
+
+            .sort-btn {
+              height: 44px;
+              padding: 0 14px;
+              border: 1px solid #dbe3ec;
+              border-radius: 12px;
+              background-color: #ffffff;
+              color: #0f172a;
+              box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+              display: inline-flex;
+              align-items: center;
+              gap: 5px;
+              font-family: inherit;
+              cursor: pointer;
+              white-space: nowrap;
+              transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+
+              &:hover {
+                border-color: #cbd5e1;
+                background-color: #f8fafc;
+              }
+
+              &:focus-visible {
+                outline: none;
+                border-color: #0284c7;
+                box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+              }
+
+              .sort-label {
+                color: #64748b;
+                font-size: 12.5px;
+                font-weight: 500;
+              }
+
+              .sort-value {
+                color: #0f172a;
+                font-size: 12.5px;
+                font-weight: 700;
+              }
+
+              .material-symbols-outlined {
+                color: #64748b;
+                font-size: 19px;
+              }
+            }
+          }
+        }
+
         .content-header-row {
           display: flex;
           flex-direction: row;

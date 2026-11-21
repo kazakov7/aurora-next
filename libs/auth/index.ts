@@ -1,10 +1,10 @@
 import decodeJWT from 'jwt-decode';
 import { initialUser, userVar } from '../../apollo/store';
 import { CustomJwtPayload } from '../types/customJwtPayload';
-import { DEFAULT_USER_AVATAR } from '../config';
+import { ACCESS_TOKEN_KEY, DEFAULT_USER_AVATAR } from '../config';
+export { ACCESS_TOKEN_KEY };
 import { Member } from '../types/member/member';
 
-export const ACCESS_TOKEN_KEY = 'accessToken';
 
 /** Backend messages (Messages enum) that mean the stored token is no longer accepted **/
 export const AUTH_TOKEN_ERRORS = [

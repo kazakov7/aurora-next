@@ -66,18 +66,30 @@ button {
     width: 100%;
     height: 64px;
     z-index: 1000;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1px solid rgba(191, 199, 210, 0.35);
-    box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
-    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    transition: background-color 0.65s cubic-bezier(0.25, 0.1, 0.25, 1),
+      box-shadow 0.65s cubic-bezier(0.25, 0.1, 0.25, 1);
+
+    // Default transparent / no background
+    background: transparent;
+    border-bottom: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+
+    &.solid-mode,
+    &.scrolled {
+      background: #ffffff;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border-bottom: none;
+      box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06);
+    }
 
     .header-container {
       max-width: $container-width;
       height: 100%;
       margin: 0 auto;
-      padding: 0 20px;
+      padding: 0 24px;
 
       display: flex;
       align-items: center;
@@ -86,13 +98,22 @@ button {
       .nav-left {
         display: flex;
         align-items: center;
-        gap: 20px;
+        gap: 24px;
         min-width: 0;
 
         .logo-link {
           display: flex;
           align-items: center;
           flex-shrink: 0;
+          transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+          img {
+            transition: filter 0.6s cubic-bezier(0.25, 0.1, 0.25, 1);
+          }
+
+          &:hover {
+            transform: scale(1.03);
+          }
 
           .logo-text {
             font-family: "Plus Jakarta Sans", $font;
@@ -106,17 +127,20 @@ button {
         .nav-menu {
           display: flex;
           align-items: center;
-          gap: 22px;
+          gap: 6px;
           flex-wrap: nowrap;
 
           .nav-item {
-            font-size: 13px;
+            font-size: 13.5px;
             font-weight: 500;
-            color: $tertiary;
+            color: #334155;
+            padding: 7px 14px;
+            border-radius: 9999px;
             white-space: nowrap;
             text-decoration: none;
             outline: none;
-            transition: color 0.15s ease;
+            border: 1px solid transparent;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 
             &:focus:not(:focus-visible) {
               outline: none;
@@ -125,16 +149,19 @@ button {
             &:focus-visible {
               outline: 2px solid $primary;
               outline-offset: 3px;
-              border-radius: 4px;
+              border-radius: 9999px;
             }
 
             &:hover {
-              color: $primary;
+              color: #0f172a;
+              background: rgba(15, 23, 42, 0.05);
             }
 
             &.active {
               color: $primary;
               font-weight: 600;
+              background: rgba(0, 97, 148, 0.08);
+              border-color: rgba(0, 97, 148, 0.15);
             }
           }
         }
@@ -143,18 +170,18 @@ button {
       .nav-right {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 10px;
         flex-shrink: 0;
 
         .nav-search {
           position: relative;
-          width: 165px;
+          width: 175px;
           flex-shrink: 0;
-          margin-right: 4px;
+          margin-right: 2px;
           transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 
           &:focus-within {
-            width: 210px;
+            width: 225px;
           }
 
           .search-input-wrapper {
@@ -165,55 +192,61 @@ button {
 
             .search-icon {
               position: absolute;
-              left: 10px;
-              font-size: 16px;
-              color: $outline;
+              left: 11px;
+              font-size: 17px;
+              color: #64748b;
               pointer-events: none;
+              transition: color 0.2s ease;
             }
 
             .search-input {
               width: 100%;
-              height: 34px;
-              padding-left: 30px;
-              padding-right: 10px;
-              background: $surface-container-low;
-              border: 1px solid rgba(191, 199, 210, 0.4);
+              height: 36px;
+              padding-left: 34px;
+              padding-right: 12px;
+              background: rgba(241, 245, 249, 0.85);
+              border: 1px solid rgba(203, 213, 225, 0.7);
               border-radius: 9999px;
-              font-size: 12px;
-              color: $on-surface;
+              font-size: 12.5px;
+              color: #0f172a;
               outline: none;
-              transition: all 0.2s ease;
+              box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+              transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 
               &::placeholder {
-                color: $outline;
-                font-size: 11.5px;
+                color: #94a3b8;
+                font-size: 12px;
               }
 
               &:focus {
                 background: #ffffff;
-                border-color: rgba(0, 97, 148, 0.5);
-                box-shadow: 0 0 0 3px rgba(0, 97, 148, 0.08);
+                border-color: $primary;
+                box-shadow: 0 0 0 3px rgba(0, 97, 148, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
               }
             }
           }
         }
 
         .icon-btn {
-          width: 34px;
-          height: 34px;
+          width: 36px;
+          height: 36px;
           border-radius: 50%;
-          border: none;
-          background: transparent;
+          border: 1px solid rgba(226, 232, 240, 0.9);
+          background: rgba(241, 245, 249, 0.85);
           display: inline-flex;
           align-items: center;
           justify-content: center;
           cursor: pointer;
-          color: $on-surface-variant;
-          transition: background-color 0.15s, color 0.15s;
+          color: #475569;
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 
           &:hover {
-            background: $surface-container;
+            background: #ffffff;
             color: $primary;
+            border-color: rgba(203, 213, 225, 0.9);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            transform: translateY(-1px);
           }
 
           &.relative {
@@ -226,39 +259,40 @@ button {
 
           .notification-dot {
             position: absolute;
-            top: 5px;
-            right: 5px;
-            width: 6px;
-            height: 6px;
+            top: 6px;
+            right: 6px;
+            width: 7px;
+            height: 7px;
             border-radius: 50%;
             background: #ba1a1a;
+            border: 1.5px solid #ffffff;
           }
         }
 
         .lang-currency {
           &.language-switcher {
             position: relative;
-            height: 34px;
+            height: 36px;
             display: inline-flex;
             align-items: center;
-            gap: 5px;
-            padding: 0 9px 0 6px;
+            gap: 6px;
+            padding: 0 10px 0 7px;
             border-radius: 9999px;
-            border: 1px solid $outline-variant;
-            background: rgba(255, 255, 255, 0.7);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            background: rgba(241, 245, 249, 0.85);
             cursor: pointer;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
             transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
             user-select: none;
 
             &:hover {
-              background: $surface-container-low;
-              border-color: $outline;
+              background: #ffffff;
+              border-color: rgba(203, 213, 225, 0.9);
               box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+              transform: translateY(-1px);
 
               .chevron {
-                color: $on-surface;
+                color: #0f172a;
                 transform: translateY(1px);
               }
             }
@@ -312,7 +346,7 @@ button {
             .lang-current-label {
               font-size: 11.5px;
               font-weight: 600;
-              color: $on-surface-variant;
+              color: #475569;
               letter-spacing: -0.01em;
               white-space: nowrap;
               line-height: 1;
@@ -320,7 +354,7 @@ button {
 
             .chevron {
               font-size: 15px;
-              color: $on-surface-variant;
+              color: #64748b;
               pointer-events: none;
               margin-left: -3px;
               transition: transform 0.15s ease, color 0.15s ease;
@@ -348,47 +382,145 @@ button {
               }
             }
           }
+        }
 
-          .lang-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 12px;
-            border-radius: 9999px;
-            border: 1px solid $outline-variant;
-            background: transparent;
-            font-size: 12px;
-            font-weight: 500;
-            color: $on-surface-variant;
+        .user-profile-menu,
+        .avatar-link {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 50%;
+          transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+          &:hover {
+            transform: scale(1.05);
+          }
+
+          .avatar-img {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #ffffff;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
             cursor: pointer;
-            transition: all 0.15s;
-            appearance: none;
-            outline: none;
+            transition: box-shadow 0.2s ease;
+          }
+        }
+      }
+    }
 
-            .material-symbols-outlined {
-              font-size: 16px;
+    // TRANSPARENT MODE (Over Hero Banner)
+    &.transparent-mode {
+      background: transparent !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border-bottom: none !important;
+      box-shadow: none !important;
+
+      .logo-link {
+        img {
+          filter: brightness(0) invert(1) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
+        }
+      }
+
+      .nav-left .nav-menu .nav-item {
+        color: rgba(255, 255, 255, 0.92);
+        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+
+        &:hover {
+          color: #ffffff;
+          background: rgba(255, 255, 255, 0.18);
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
+        }
+
+        &.active {
+          color: #ffffff;
+          background: rgba(255, 255, 255, 0.22);
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
+          border: 1px solid rgba(255, 255, 255, 0.35);
+          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+        }
+      }
+
+      .nav-right {
+        .nav-search .search-input-wrapper {
+          .search-icon {
+            color: rgba(255, 255, 255, 0.85);
+          }
+
+          .search-input {
+            background: rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.32);
+            color: #ffffff;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+
+            &::placeholder {
+              color: rgba(255, 255, 255, 0.8);
             }
 
-            &:hover {
-              background: $surface-container-low;
-              border-color: $outline;
+            &:focus {
+              background: #ffffff;
+              color: #0f172a;
+              border-color: #ffffff;
+              box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+
+              &::placeholder {
+                color: #94a3b8;
+              }
             }
+          }
+        }
+
+        .nav-search:focus-within .search-icon {
+          color: $primary;
+        }
+
+        .icon-btn {
+          background: rgba(255, 255, 255, 0.18);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          border: 1px solid rgba(255, 255, 255, 0.32);
+          color: #ffffff;
+          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+
+          &:hover {
+            background: rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: translateY(-1px);
+          }
+        }
+
+        .lang-currency.language-switcher {
+          background: rgba(255, 255, 255, 0.18);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          border: 1px solid rgba(255, 255, 255, 0.32);
+          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+
+          .lang-current-label,
+          .chevron {
+            color: #ffffff;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+          }
+
+          &:hover {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: translateY(-1px);
           }
         }
 
         .user-profile-menu,
         .avatar-link {
-          display: flex;
-          align-items: center;
-
           .avatar-img {
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 2px solid #ffffff;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-            cursor: pointer;
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
           }
         }
       }

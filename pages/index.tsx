@@ -43,10 +43,12 @@ const Home: NextPage<HomeProps> = ({ authChecked }) => {
     ...rankingOptions,
     variables: { input: { limit: 6 } },
   });
+
   const properties = useQuery<{ getTopProperties?: RankingList<Property> }>(
     GET_TOP_PROPERTIES,
     { ...rankingOptions, variables: { input: { limit: 8 } } },
   );
+
   const tours = useQuery<{ getTours?: RankingList<Tour> }>(GET_TOURS, {
     ...rankingOptions,
     variables: {
@@ -59,10 +61,12 @@ const Home: NextPage<HomeProps> = ({ authChecked }) => {
       },
     },
   });
+
   const travelers = useQuery<{ getTopTravelers?: RankingList<Member> }>(
     GET_TOP_TRAVELERS,
     { ...rankingOptions, variables: { input: { limit: 4 } } },
   );
+
   const hotelAgents = useQuery<{ getTopAgents?: RankingList<RankingAgent> }>(
     GET_TOP_AGENTS,
     {
@@ -70,6 +74,7 @@ const Home: NextPage<HomeProps> = ({ authChecked }) => {
       variables: { input: { agentType: AgentType.HOTEL, limit: 4 } },
     },
   );
+
   const tourAgents = useQuery<{ getTopAgents?: RankingList<RankingAgent> }>(
     GET_TOP_AGENTS,
     {
@@ -77,6 +82,7 @@ const Home: NextPage<HomeProps> = ({ authChecked }) => {
       variables: { input: { agentType: AgentType.TOUR, limit: 4 } },
     },
   );
+
   const popularDestinations = useQuery<{
     getPopularDestinationsByBookings?: RankingList<Destination>;
   }>(GET_POPULAR_DESTINATIONS_BY_BOOKINGS, {

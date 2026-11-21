@@ -5,7 +5,7 @@ interface AuroraLogoProps {
   size?: number;
 }
 
-const AuroraLogo = ({ className, size = 32 }: AuroraLogoProps) => {
+const AuroraLogo = ({ className, size = 35 }: AuroraLogoProps) => {
   return (
     <img
       src="/img/brand/aurora-logo.svg"

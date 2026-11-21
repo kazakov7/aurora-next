@@ -14,3 +14,12 @@ export enum Message {
 	SESSION_EXPIRED = 'errors.sessionExpired',
 	INSERT_ALL_INPUTS = 'errors.insertAllInputs',
 }
+export const AUTH_TOKEN_ERRORS = [
+	'jwt expired',
+	'invalid signature',
+	'jwt malformed',
+	'invalid token',
+	'You are not authenticated, please login first!',
+	'Your session has expired, please login again!',
+	'Bearer token is not provided!',
+];

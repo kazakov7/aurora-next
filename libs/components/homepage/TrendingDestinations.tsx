@@ -1,16 +1,21 @@
-import React from "react";
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import Link from "next/link";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { A11y, Keyboard } from "swiper";
+import { useRouter } from "next/router";
+import {
+  motion,
+  useMotionValue,
+  useTransform,
+  animate,
+  type PanInfo,
+  type MotionValue,
+} from "motion/react";
 import { Destination } from "../../types/destination/destination";
 import { getImageUrl } from "../../config";
 import { ApolloError } from "@apollo/client";
 import { useI18n } from "../../i18n";
 import { RevealOnScroll } from "../motion/RevealOnScroll";
-import { StaggerContainer } from "../motion/StaggerContainer";
-import { StaggerItem } from "../motion/StaggerItem";
-import useDeviceDetect from "../../hooks/useDeviceDetect";
 import LoadingSpinner from "../common/LoadingSpinner";
+import { Badge } from "@/components/ui/badge";
 
 interface TrendingDestinationsProps {
   destinations: Destination[];
@@ -18,22 +23,175 @@ interface TrendingDestinationsProps {
   error?: ApolloError;
 }
 
-/** Kartalar soni bo'yicha 12-ustunli gridni teng bo'lib to'ldiruvchi shablonlar **/
-const SPAN_OVERRIDES: Record<number, number[]> = {
-  1: [12],
-  2: [6, 6],
-  3: [4, 4, 4],
-  4: [6, 6, 6, 6],
-  5: [4, 4, 4, 6, 6],
-  6: [4, 4, 4, 4, 4, 4],
+interface CarouselConfig {
+  distanceDivisor: number;
+  velocityDivisor: number;
+  sensitivity: number;
+  xMultiplier: number;
+  yMultiplier: number;
+  rotationMultiplier: number;
+  scaleReduction: number;
+}
+
+const getCarouselConfig = (width: number): CarouselConfig => {
+  if (width < 640) {
+    return {
+      distanceDivisor: 120,
+      velocityDivisor: 500,
+      sensitivity: 180,
+      xMultiplier: 90,
+      yMultiplier: 20,
+      rotationMultiplier: 8,
+      scaleReduction: 0.06,
+    };
+  }
+  if (width < 1024) {
+    return {
+      distanceDivisor: 160,
+      velocityDivisor: 650,
+      sensitivity: 220,
+      xMultiplier: 130,
+      yMultiplier: 30,
+      rotationMultiplier: 10,
+      scaleReduction: 0.09,
+    };
+  }
+  return {
+    distanceDivisor: 200,
+    velocityDivisor: 800,
+    sensitivity: 250,
+    xMultiplier: 170,
+    yMultiplier: 40,
+    rotationMultiplier: 12,
+    scaleReduction: 0.12,
+  };
 };
 
-const buildSpans = (total: number): number[] => {
-  if (total <= 0) return [];
-  const override = SPAN_OVERRIDES[total];
-  if (override) return override;
+interface DestinationCardProps {
+  destination: Destination;
+  index: number;
+  total: number;
+  progress: MotionValue<number>;
+  config: CarouselConfig;
+}
 
-  return Array.from({ length: total }, () => 4);
+const DestinationCard = ({
+  destination,
+  index,
+  total,
+  progress,
+  config,
+}: DestinationCardProps) => {
+  const { t } = useI18n();
+  const imageUrl =
+    getImageUrl(destination.destinationImages?.[0]) ||
+    "/img/banner/6487.jpg";
+  const stays = destination.destinationProperties ?? 0;
+  const tours = destination.destinationTours ?? 0;
+
+  const offset = useTransform(progress, (p) => {
+    let diff = (index - p) % total;
+    if (diff > total / 2) diff -= total;
+    if (diff < -total / 2) diff += total;
+    return diff;
+  });
+
+  const x = useTransform(offset, (o) => o * config.xMultiplier);
+  const rotate = useTransform(offset, (o) => {
+    const absO = Math.abs(o);
+    if (absO < 0.05) return 0;
+    return o * config.rotationMultiplier;
+  });
+  const y = useTransform(offset, (o) => {
+    const absO = Math.abs(o);
+    if (absO < 0.05) return 0;
+    return absO * config.yMultiplier;
+  });
+  const scale = useTransform(
+    offset,
+    (o) => 1 - Math.abs(o) * config.scaleReduction,
+  );
+
+  const half = Math.max(total / 2, 1);
+  const opacity = useTransform(
+    offset,
+    [-half, -Math.min(half - 0.1, 0.5), 0, Math.min(half - 0.1, 0.5), half],
+    [0, 1, 1, 1, 0],
+  );
+
+  const zIndex = useTransform(offset, (o) =>
+    Math.round(100 - Math.abs(o) * 10),
+  );
+
+  return (
+    <motion.div
+      style={{
+        x,
+        rotate,
+        y,
+        scale,
+        opacity,
+        zIndex,
+      }}
+      className="stacked-carousel-card"
+    >
+      {/* Background Image */}
+      <img
+        src={imageUrl}
+        alt={destination.destinationName}
+        className="card-bg-image"
+      />
+
+      {/* Dynamic Depth Dimming */}
+      <motion.div
+        style={{
+          opacity: useTransform(
+            offset,
+            [-2, -0.5, 0, 0.5, 2],
+            [0.55, 0.2, 0, 0.2, 0.55],
+          ),
+        }}
+        className="card-dark-scrim"
+      />
+
+      {/* Gradient Overlay for Text Legibility */}
+      <div className="card-gradient-overlay" />
+
+      {/* Top Country Badge */}
+      <Badge className="card-badge-country">
+        <span className="material-symbols-outlined pin-icon">location_on</span>
+        {destination.destinationCountry || t("home.trending.global")}
+      </Badge>
+
+      {/* Top Left Index */}
+      <span className="card-index-chip">
+        #{String(index + 1).padStart(2, "0")}
+      </span>
+
+      {/* Bottom Content */}
+      <div className="card-text-content">
+        <motion.h3
+          style={{
+            opacity: useTransform(offset, [-0.5, 0, 0.5], [0, 1, 0]),
+          }}
+          className="destination-name"
+        >
+          {destination.destinationName}
+        </motion.h3>
+
+        <motion.div
+          style={{
+            opacity: useTransform(offset, [-0.5, 0, 0.5], [0, 1, 0]),
+          }}
+          className="destination-stats"
+        >
+          <span>{t("home.trending.stays", { count: stays })}</span>
+          <span className="dot" aria-hidden="true" />
+          <span>{t("home.trending.tours", { count: tours })}</span>
+        </motion.div>
+      </div>
+    </motion.div>
+  );
 };
 
 const TrendingDestinations = ({
@@ -42,69 +200,136 @@ const TrendingDestinations = ({
   error,
 }: TrendingDestinationsProps) => {
   const { t } = useI18n();
-  const device = useDeviceDetect();
-  const isMobile = device === "mobile";
-  const visibleDestinations = destinations.slice(0, 6);
-  const spans = buildSpans(visibleDestinations.length);
+  const router = useRouter();
 
-  const renderCard = (destination: Destination, index: number) => {
-    const imageUrl = getImageUrl(destination.destinationImages?.[0]);
-    const stays = destination.destinationProperties ?? 0;
-    const tours = destination.destinationTours ?? 0;
+  const scrollProgress = useMotionValue(0);
+  const startProgress = useRef(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isDraggingRef = useRef(false);
 
-    return (
-      <Link
-        href={{
-          pathname: "/destination/detail",
-          query: { id: destination._id },
-        }}
-        className="bento-card"
-      >
-        <span
-          className="card-bg"
-          style={
-            imageUrl
-              ? { backgroundImage: `url(${imageUrl})` }
-              : undefined
-          }
-          aria-hidden="true"
-        />
-        <span className="card-scrim" aria-hidden="true" />
+  const [windowWidth, setWindowWidth] = useState(1200);
+  const [activeIndex, setActiveIndex] = useState(0);
 
-        {/* Top Glassmorphic Badges */}
-        <div className="card-top-bar">
-          <span className="card-chip-country">
-            <span className="material-symbols-outlined chip-icon">location_on</span>
-            {destination.destinationCountry || t("home.trending.global")}
-          </span>
-          <span className="card-chip-index">
-            {String(index + 1).padStart(2, "0")}
-          </span>
-        </div>
+  // Take up to 8 top destinations for smooth stacked experience
+  const visibleDestinations = useMemo(
+    () => destinations.slice(0, 8),
+    [destinations],
+  );
+  const total = visibleDestinations.length;
 
-        {/* Modern Bottom Content */}
-        <div className="card-content">
-          <h3 className="card-heading">
-            {destination.destinationName}
-          </h3>
+  useEffect(() => {
+    setWindowWidth(window.innerWidth);
+    const handleResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
-          <div className="card-footer">
-            <div className="card-stats">
-              <span className="stat">{t("home.trending.stays", { count: stays })}</span>
-              <span className="stat-dot" aria-hidden="true" />
-              <span className="stat">{t("home.trending.tours", { count: tours })}</span>
-            </div>
+  const config = useMemo(
+    () => getCarouselConfig(windowWidth),
+    [windowWidth],
+  );
 
-            <span className="card-action-btn" aria-hidden="true">
-              <span className="material-symbols-outlined cue-icon">
-                arrow_forward
-              </span>
-            </span>
-          </div>
-        </div>
-      </Link>
-    );
+  // Track active center slide index for indicators and action link
+  useEffect(() => {
+    if (total <= 0) return;
+    const unsubscribe = scrollProgress.on("change", (latest) => {
+      const raw = Math.round(latest) % total;
+      const normalized = (raw + total) % total;
+      setActiveIndex(normalized);
+    });
+    return () => unsubscribe();
+  }, [scrollProgress, total]);
+
+  const goToOffset = useCallback(
+    (target: number) => {
+      animate(scrollProgress, target, {
+        type: "spring",
+        stiffness: 200,
+        damping: 30,
+        mass: 1,
+      });
+    },
+    [scrollProgress],
+  );
+
+  const handlePrev = useCallback(() => {
+    goToOffset(Math.round(scrollProgress.get()) - 1);
+  }, [goToOffset, scrollProgress]);
+
+  const handleNext = useCallback(() => {
+    goToOffset(Math.round(scrollProgress.get()) + 1);
+  }, [goToOffset, scrollProgress]);
+
+  const handleGoToIndex = useCallback(
+    (targetIndex: number) => {
+      if (total <= 0) return;
+      const current = scrollProgress.get();
+      const currentNorm = ((Math.round(current) % total) + total) % total;
+      let diff = targetIndex - currentNorm;
+      if (diff > total / 2) diff -= total;
+      if (diff < -total / 2) diff += total;
+      goToOffset(Math.round(current) + diff);
+    },
+    [goToOffset, scrollProgress, total],
+  );
+
+  const handleDragStart = () => {
+    startProgress.current = scrollProgress.get();
+    isDraggingRef.current = false;
   };
+
+  const handleDrag = (_: unknown, info: PanInfo) => {
+    if (Math.abs(info.offset.x) > 6 || Math.abs(info.offset.y) > 6) {
+      isDraggingRef.current = true;
+    }
+    const delta = -info.delta.x / config.sensitivity;
+    scrollProgress.set(scrollProgress.get() + delta);
+  };
+
+  const handleDragEnd = (
+    _: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo,
+  ) => {
+    const dragDistance = info.offset.x;
+    const velocity = info.velocity.x;
+
+    // Detect tap / click instead of drag
+    if (!isDraggingRef.current && Math.abs(dragDistance) < 6) {
+      const container = containerRef.current;
+      if (container) {
+        const rect = container.getBoundingClientRect();
+        const clickRatio = (info.point.x - rect.left) / rect.width;
+        if (clickRatio < 0.28) {
+          handlePrev();
+          return;
+        } else if (clickRatio > 0.72) {
+          handleNext();
+          return;
+        } else {
+          // Clicked center card - navigate to active destination
+          const currentDest = visibleDestinations[activeIndex];
+          if (currentDest?._id) {
+            router.push({
+              pathname: "/destination/detail",
+              query: { id: currentDest._id },
+            });
+            return;
+          }
+        }
+      }
+    }
+
+    const distanceShift = -dragDistance / config.distanceDivisor;
+    const velocityShift = -velocity / config.velocityDivisor;
+
+    let totalShift = Math.round(distanceShift + velocityShift);
+    totalShift = Math.max(-3, Math.min(3, totalShift));
+
+    const target = Math.round(startProgress.current) + totalShift;
+    goToOffset(target);
+  };
+
+  const activeDestination = visibleDestinations[activeIndex];
 
   return (
     <section className="trending-destinations-section">
@@ -125,53 +350,110 @@ const TrendingDestinations = ({
         {loading ? (
           <p className="bento-empty-state">{t("home.trending.loading")}</p>
         ) : null}
+
         {!loading && error ? (
           <p className="bento-empty-state">
             {t("home.trending.unavailable")}
           </p>
         ) : null}
 
-        {loading && visibleDestinations.length === 0 ? (
-          <div style={{ minHeight: "300px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        {loading && total === 0 ? (
+          <div
+            style={{
+              minHeight: "360px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
             <LoadingSpinner size="lg" label={t("common.loading")} />
           </div>
-        ) : isMobile ? (
-          <div className="trending-mobile-swiper">
-            <Swiper
-              modules={[A11y, Keyboard]}
-              keyboard={{ enabled: true }}
-              spaceBetween={12}
-              slidesPerView="auto"
-              slidesOffsetBefore={16}
-              slidesOffsetAfter={16}
-            >
-              {visibleDestinations.map((destination, index) => (
-                <SwiperSlide key={destination._id}>
-                  {renderCard(destination, index)}
-                </SwiperSlide>
+        ) : total > 0 ? (
+          <div className="stacked-carousel-wrapper">
+            {/* 3D Stacked Deck Stage */}
+            <div ref={containerRef} className="carousel-stage">
+              {/* Drag & Click Interaction Surface */}
+              <motion.div
+                drag="x"
+                dragConstraints={{ left: 0, right: 0 }}
+                onDragStart={handleDragStart}
+                onDrag={handleDrag}
+                onDragEnd={handleDragEnd}
+                className="carousel-drag-surface"
+              />
+
+              {/* Stacked Cards */}
+              {visibleDestinations.map((destination, i) => (
+                <DestinationCard
+                  key={destination._id || i}
+                  destination={destination}
+                  index={i}
+                  total={total}
+                  progress={scrollProgress}
+                  config={config}
+                />
               ))}
-            </Swiper>
-          </div>
-        ) : (
-          <StaggerContainer className="bento-grid">
-            {visibleDestinations.map((destination, index) => {
-              const span = spans[index] ?? 4;
-              return (
-                <StaggerItem
-                  key={destination._id}
-                  className={`bento-item span-${span}`}
+            </div>
+
+            {/* Navigation and Active Destination Action */}
+            <div className="carousel-bottom-nav">
+              <button
+                type="button"
+                onClick={handlePrev}
+                className="nav-btn"
+                aria-label="Previous destination"
+              >
+                <span className="material-symbols-outlined">chevron_left</span>
+              </button>
+
+              {activeDestination?._id && (
+                <Link
+                  href={{
+                    pathname: "/destination/detail",
+                    query: { id: activeDestination._id },
+                  }}
+                  className="active-card-cta"
                 >
-                  {renderCard(destination, index)}
-                </StaggerItem>
-              );
-            })}
-          </StaggerContainer>
-        )}
+                  <span>
+                    {t("home.trending.exploreAll")} {activeDestination.destinationName}
+                  </span>
+                  <span className="material-symbols-outlined cta-arrow">
+                    arrow_forward
+                  </span>
+                </Link>
+              )}
+
+              <button
+                type="button"
+                onClick={handleNext}
+                className="nav-btn"
+                aria-label="Next destination"
+              >
+                <span className="material-symbols-outlined">chevron_right</span>
+              </button>
+            </div>
+
+            {/* Pagination Indicators */}
+            {total > 1 && (
+              <div className="carousel-indicators">
+                {visibleDestinations.map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => handleGoToIndex(idx)}
+                    className={`indicator-pill ${
+                      idx === activeIndex ? "active" : ""
+                    }`}
+                    aria-label={`Go to slide ${idx + 1}`}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        ) : null}
 
         {!loading && !error && destinations.length === 0 ? (
-          <p className="bento-empty-state">
-            {t("home.trending.empty")}
-          </p>
+          <p className="bento-empty-state">{t("home.trending.empty")}</p>
         ) : null}
       </div>
     </section>

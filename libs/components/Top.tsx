@@ -27,6 +27,7 @@ const Top = () => {
   const user = useReactiveVar(userVar);
   const [activePath, setActivePath] = useState("home");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const mobileDrawerRef = useRef<HTMLElement>(null);
   const { data: unreadData, refetch: refetchUnread } = useQuery(
@@ -43,6 +44,19 @@ const Top = () => {
   });
 
   /** LIFECYCLES **/
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 50);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // Orqa fonsiz (transparent) navbar faqat Bosh sahifa (Home)da scrolldan oldin boladi
+  const isHomePage = router.pathname === "/";
+  const isTransparent = isHomePage && !isScrolled;
+
   useEffect(() => {
     const pathname = router.pathname;
     if (pathname === "/") setActivePath("home");
@@ -102,7 +116,11 @@ const Top = () => {
 
   return (
     <>
-      <header className="header-navbar">
+      <header
+        className={`header-navbar ${isScrolled ? "scrolled" : ""} ${
+          isTransparent ? "transparent-mode" : "solid-mode"
+        }`}
+      >
         <div className="header-container">
           {/* Logo & Navigation */}
           <div className="nav-left">

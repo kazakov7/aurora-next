@@ -14,7 +14,7 @@
     position: relative;
     width: 100%;
     min-height: 100vh;
-    margin-top: -50px;
+    margin-top: -64px;
 
     background-image: url("/img/banner/6487.jpg");
     background-size: cover;
@@ -344,13 +344,14 @@
         .search-filter-container {
           position: relative;
           width: 100%;
-          background: rgba(255, 255, 255, 0.95);
-          backdrop-filter: blur(20px);
-          -webkit-backdrop-filter: blur(20px);
+          background: rgba(255, 255, 255, 0.18);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
           border-radius: 9999px; // Pill shape
           padding: 8px;
-          box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15),
-            0 0 0 1px rgba(255, 255, 255, 0.2);
+          border: 1px solid rgba(255, 255, 255, 0.32);
+          box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22),
+            inset 0 1px 1px rgba(255, 255, 255, 0.35);
           margin-top: 56px;
           margin-bottom: 72px;
 
@@ -366,21 +367,25 @@
               gap: 12px;
               padding: 12px 24px;
               border-radius: 9999px;
-              border: none;
+              border: 1px solid transparent;
               background: none;
               font-family: inherit;
               cursor: pointer;
-              transition: background 0.2s;
+              transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
               text-align: left;
 
               &:hover,
               &.active {
-                background: #f8fafc;
+                background: rgba(255, 255, 255, 0.24);
+                backdrop-filter: blur(10px);
+                -webkit-backdrop-filter: blur(10px);
+                border-color: rgba(255, 255, 255, 0.4);
               }
 
               .item-icon {
-                color: $primary;
+                color: #ffffff;
                 font-size: 24px;
+                filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
               }
 
               .item-text {
@@ -390,13 +395,17 @@
                 .label {
                   font-size: 11px;
                   font-weight: 700;
-                  color: #94a3b8;
+                  color: rgba(255, 255, 255, 0.85);
+                  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
                   margin-bottom: 2px;
+                  letter-spacing: 0.04em;
+                  text-transform: uppercase;
                 }
                 .value {
                   font-size: 14px;
                   font-weight: 600;
-                  color: #1a2332;
+                  color: #ffffff;
+                  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
                 }
                 .date-inputs {
                   display: flex;
@@ -408,7 +417,8 @@
                     background: transparent;
                     font-size: 14px;
                     font-weight: 600;
-                    color: #1a2332;
+                    color: #ffffff;
+                    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
                     font-family: inherit;
                     outline: none;
                     cursor: pointer;
@@ -416,12 +426,14 @@
                     padding: 0;
 
                     &::-webkit-calendar-picker-indicator {
-                      display: none;
+                      filter: invert(1);
+                      cursor: pointer;
+                      opacity: 0.85;
                     }
                   }
 
                   .date-separator {
-                    color: #94a3b8;
+                    color: rgba(255, 255, 255, 0.75);
                     font-size: 14px;
                     flex-shrink: 0;
                   }
@@ -435,18 +447,20 @@
               border-radius: 50%;
               margin-right: 15px;
               background: $primary;
-              border: none;
+              border: 1px solid rgba(255, 255, 255, 0.4);
               display: flex;
               align-items: center;
               justify-content: center;
               cursor: pointer;
               color: #ffffff;
               flex-shrink: 0;
-              transition: background 0.2s;
-              box-shadow: 0 8px 16px rgba(0, 97, 148, 0.24);
+              transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+              box-shadow: 0 8px 20px rgba(0, 97, 148, 0.35);
 
               &:hover {
                 background: $primary-container;
+                transform: scale(1.05);
+                box-shadow: 0 12px 28px rgba(0, 97, 148, 0.45);
               }
 
               svg {
@@ -577,6 +591,302 @@
 
           &:hover {
             color: $primary-container;
+          }
+        }
+      }
+
+      /* --- 3D Stacked Carousel (carousel-07) --- */
+      .stacked-carousel-wrapper {
+        position: relative;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 0 16px;
+        user-select: none;
+
+        .carousel-stage {
+          position: relative;
+          width: 100%;
+          max-width: 1100px;
+          height: 440px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+
+          @media (max-width: 1024px) {
+            height: 390px;
+          }
+
+          @media (max-width: 640px) {
+            height: 330px;
+          }
+
+          .carousel-drag-surface {
+            position: absolute;
+            inset: 0;
+            z-index: 50;
+            cursor: grab;
+            touch-action: pan-y;
+
+            &:active {
+              cursor: grabbing;
+            }
+          }
+
+          .stacked-carousel-card {
+            position: absolute;
+            border-radius: 24px;
+            overflow: hidden;
+            background: #0f172a;
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.1);
+            width: 290px;
+            height: 400px;
+            pointer-events: none;
+            transition: box-shadow 0.3s ease;
+
+            @media (max-width: 1024px) {
+              width: 250px;
+              height: 350px;
+            }
+
+            @media (max-width: 640px) {
+              width: 210px;
+              height: 300px;
+              border-radius: 18px;
+            }
+
+            .card-bg-image {
+              position: absolute;
+              inset: 0;
+              width: 100%;
+              height: 100%;
+              object-fit: cover;
+              pointer-events: none;
+              transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+
+            .card-dark-scrim {
+              position: absolute;
+              inset: 0;
+              background: #000000;
+              pointer-events: none;
+            }
+
+            .card-gradient-overlay {
+              position: absolute;
+              inset: 0;
+              background: linear-gradient(
+                to top,
+                rgba(10, 15, 26, 0.95) 0%,
+                rgba(10, 15, 26, 0.45) 45%,
+                rgba(10, 15, 26, 0.1) 75%,
+                transparent 100%
+              );
+              pointer-events: none;
+            }
+
+            .card-badge-country {
+              position: absolute;
+              top: 20px;
+              right: 20px;
+              padding: 5px 12px;
+              border-radius: 9999px;
+              background: rgba(255, 255, 255, 0.95);
+              backdrop-filter: blur(12px);
+              -webkit-backdrop-filter: blur(12px);
+              font-size: 11px;
+              font-weight: 700;
+              text-transform: uppercase;
+              letter-spacing: 0.08em;
+              color: #0f172a;
+              box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+              display: inline-flex;
+              align-items: center;
+              gap: 4px;
+              z-index: 5;
+
+              @media (max-width: 640px) {
+                top: 14px;
+                right: 14px;
+                padding: 4px 10px;
+                font-size: 10px;
+              }
+
+              .pin-icon {
+                font-size: 12px;
+                color: #2563eb;
+              }
+            }
+
+            .card-index-chip {
+              position: absolute;
+              top: 20px;
+              left: 20px;
+              padding: 4px 10px;
+              border-radius: 9999px;
+              background: rgba(15, 23, 42, 0.6);
+              backdrop-filter: blur(8px);
+              -webkit-backdrop-filter: blur(8px);
+              border: 1px solid rgba(255, 255, 255, 0.2);
+              font-size: 11px;
+              font-weight: 700;
+              color: #ffffff;
+              letter-spacing: 0.04em;
+              z-index: 5;
+
+              @media (max-width: 640px) {
+                top: 14px;
+                left: 14px;
+                padding: 3px 8px;
+                font-size: 10px;
+              }
+            }
+
+            .card-text-content {
+              position: absolute;
+              bottom: 24px;
+              left: 20px;
+              right: 20px;
+              color: #ffffff;
+              z-index: 5;
+              text-align: left;
+
+              @media (max-width: 640px) {
+                bottom: 16px;
+                left: 14px;
+                right: 14px;
+              }
+
+              .destination-name {
+                font-size: 22px;
+                font-weight: 700;
+                line-height: 1.2;
+                margin-bottom: 6px;
+                color: #ffffff;
+                text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+
+                @media (max-width: 640px) {
+                  font-size: 17px;
+                  margin-bottom: 4px;
+                }
+              }
+
+              .destination-stats {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-size: 12px;
+                font-weight: 500;
+                color: rgba(255, 255, 255, 0.85);
+
+                .dot {
+                  width: 3px;
+                  height: 3px;
+                  border-radius: 50%;
+                  background: rgba(255, 255, 255, 0.6);
+                }
+              }
+            }
+          }
+        }
+
+        .carousel-bottom-nav {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 16px;
+          margin-top: 24px;
+          z-index: 10;
+
+          .nav-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: #0f172a;
+            transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+
+            &:hover {
+              background: #0f172a;
+              color: #ffffff;
+              transform: scale(1.08);
+              box-shadow: 0 6px 20px rgba(15, 23, 42, 0.16);
+            }
+
+            &:active {
+              transform: scale(0.95);
+            }
+
+            .material-symbols-outlined {
+              font-size: 20px;
+            }
+          }
+
+          .active-card-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 24px;
+            border-radius: 9999px;
+            background: #0f172a;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.16);
+            transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+
+            &:hover {
+              background: #2563eb;
+              transform: translateY(-2px);
+              box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+              color: #ffffff;
+            }
+
+            .cta-arrow {
+              font-size: 16px;
+              transition: transform 0.2s ease;
+            }
+
+            &:hover .cta-arrow {
+              transform: translateX(4px);
+            }
+          }
+        }
+
+        .carousel-indicators {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          margin-top: 16px;
+
+          .indicator-pill {
+            height: 7px;
+            width: 7px;
+            border-radius: 9999px;
+            background: rgba(15, 23, 42, 0.2);
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+
+            &.active {
+              width: 24px;
+              background: #2563eb;
+            }
+
+            &:hover:not(.active) {
+              background: rgba(15, 23, 42, 0.4);
+            }
           }
         }
       }
@@ -1360,212 +1670,253 @@
         }
       }
 
-      /* --- Curator kartalari: Trending Destinations bilan bir vizual til --- */
+      /* --- Modern Minimalist Profile Cards (as per reference design) --- */
       .curators-grid {
         display: grid;
-        // A long curator name must never widen one grid track and distort its siblings.
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 28px;
+
+        @media (max-width: 1100px) {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 24px;
+        }
+
+        @media (max-width: 600px) {
+          grid-template-columns: 1fr;
+          gap: 20px;
+        }
 
         > div {
           height: 100%;
           min-width: 0;
         }
 
-        .curator-card {
+        .modern-curator-card {
           position: relative;
           display: flex;
           flex-direction: column;
+          align-items: center;
+          text-align: center;
+          background: #ffffff;
+          border-radius: 28px;
+          border: 1px solid rgba(226, 232, 240, 0.85);
+          padding: 32px 24px 28px;
+          box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.06), 0 2px 4px rgba(15, 23, 42, 0.02);
+          transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+            box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+            border-color 0.35s ease;
           min-width: 0;
-          transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+          height: 100%;
+          box-sizing: border-box;
 
-          /* --- Portret --- */
-          .curator-portrait {
-            position: relative;
-            width: 100%;
-            aspect-ratio: 4 / 5;
-            margin-bottom: 20px;
-            overflow: hidden;
-            border-radius: 8px;
-            background: $surface-container-high;
-            box-shadow: 0 1px 2px rgba(20, 27, 43, 0.06),
-              0 14px 34px -20px rgba(20, 27, 43, 0.3);
-            transition: box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-
-            .curator-img {
-              width: 100%;
-              height: 100%;
-              object-fit: cover;
-              display: block;
-              transform: scale(1.02);
-              filter: saturate(0.94) contrast(1.03);
-              transition: transform 1.25s cubic-bezier(0.22, 1, 0.36, 1);
-            }
-
-            // Tartib raqami o'qilishi uchun yuqoridan yengil soya
-            .portrait-sheen {
-              position: absolute;
-              inset: 0;
-              background: linear-gradient(
-                to bottom,
-                rgba(10, 15, 26, 0.42) 0%,
-                rgba(10, 15, 26, 0.12) 16%,
-                rgba(10, 15, 26, 0) 30%
-              );
-            }
-
-            .curator-index {
-              position: absolute;
-              top: 18px;
-              left: 20px;
-              font-family: $font-serif;
-              font-size: 13px;
-              font-weight: 600;
-              letter-spacing: 0.14em;
-              color: rgba(255, 255, 255, 0.78);
-
-              &::after {
-                content: "";
-                display: block;
-                width: 18px;
-                height: 1px;
-                margin-top: 7px;
-                background: rgba(255, 255, 255, 0.45);
-              }
-            }
+          &:hover {
+            transform: translateY(-5px);
+            border-color: rgba(203, 213, 225, 0.95);
+            box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.12), 0 4px 8px rgba(15, 23, 42, 0.04);
           }
 
-          /* --- Matn bloki --- */
-          .curator-body {
+          /* --- Top Right Badges --- */
+          .card-top-indicators {
+            position: absolute;
+            top: 20px;
+            right: 20px;
             display: flex;
             flex-direction: column;
-            align-items: flex-start;
-            flex: 1;
-          }
-
-          .curator-overline {
-            display: inline-flex;
             align-items: center;
-            gap: 10px;
-            margin-bottom: 10px;
-            font-size: 10px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.18em;
-            color: $secondary;
+            gap: 8px;
+            z-index: 2;
 
-            &::before {
-              content: "";
-              width: 20px;
-              height: 1px;
-              background: $outline-variant;
+            .online-status-dot {
+              width: 8px;
+              height: 8px;
+              border-radius: 50%;
+              background: #10b981;
+              box-shadow: 0 0 0 2px #ffffff;
             }
-          }
 
-          .curator-name {
-            margin: 0;
-            min-height: 53px;
-            font-family: $font-serif;
-            font-size: 23px;
-            font-weight: 600;
-            line-height: 1.15;
-            letter-spacing: -0.01em;
-            color: $on-surface;
-            text-wrap: balance;
+            .verified-star-badge {
+              width: 22px;
+              height: 22px;
+              border-radius: 50%;
+              background: #2563eb;
+              color: #ffffff;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
 
-            .curator-link {
-              color: inherit;
-              text-decoration: none;
-              // app.scss keeps links on one line globally; names need to wrap inside their card.
-              white-space: normal;
-              overflow-wrap: anywhere;
-
-              // Butun kartani bosiladigan qiladi (Follow tugmasidan tashqari)
-              &::after {
-                content: "";
-                position: absolute;
-                inset: 0;
-                z-index: 1;
-              }
-
-              &:focus-visible::after {
-                outline: 2px solid $primary;
-                outline-offset: 4px;
-                border-radius: 8px;
+              svg {
+                width: 12px;
+                height: 12px;
               }
             }
           }
 
-          .curator-desc {
-            margin: 10px 0 0;
-            font-size: 13px;
-            line-height: 21px;
-            color: $on-surface-variant;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-          }
-
-          /* --- Hairline bilan ajratilgan meta qatori --- */
-          .curator-footer {
+          /* --- Avatar Ring --- */
+          .card-avatar-ring {
+            position: relative;
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            padding: 4px;
+            border: 2px solid #e0e7ff;
+            background: #ffffff;
+            margin-bottom: 16px;
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            width: 100%;
-            margin-top: auto;
-            padding-top: 14px;
-            border-top: 1px solid $outline-variant;
+            justify-content: center;
+            transition: border-color 0.3s ease;
 
-            .curator-stats {
-              display: inline-flex;
-              align-items: center;
-              gap: 10px;
-              min-height: 18px;
-              font-size: 12px;
-              color: $on-surface-variant;
-
-              .stat {
-                display: inline-flex;
-                align-items: baseline;
-                gap: 4px;
-                white-space: nowrap;
-              }
-
-              .stat-value {
-                font-weight: 600;
-                color: $on-surface;
-              }
-
-              .stat-dot {
-                width: 3px;
-                height: 3px;
-                border-radius: 50%;
-                background: $outline-variant;
-              }
+            .avatar-link {
+              width: 100%;
+              height: 100%;
+              display: block;
+              border-radius: 50%;
+              overflow: hidden;
             }
 
-            // Follow tugmasi overlay ustida qolishi kerak
-            .curator-action {
-              position: relative;
-              z-index: 2;
-              display: inline-flex;
+            .curator-avatar-img {
+              width: 100%;
+              height: 100%;
+              border-radius: 50%;
+              object-fit: cover;
+              display: block;
+              background: #f8fafc;
+              transition: transform 0.4s ease;
+            }
+
+            &:hover {
+              border-color: #c7d2fe;
+
+              .curator-avatar-img {
+                transform: scale(1.06);
+              }
             }
           }
 
-          /* --- Hover / focus --- */
-          &:hover,
-          &:focus-within {
-            transform: translateY(-4px);
+          /* --- Name & Role & Stats --- */
+          .card-member-name {
+            margin: 0 0 4px;
+            font-family: $font;
+            font-size: 19px;
+            font-weight: 700;
+            line-height: 1.3;
+            color: #0f172a;
+            letter-spacing: -0.015em;
 
-            .curator-portrait {
-              box-shadow: 0 2px 4px rgba(20, 27, 43, 0.08),
-                0 28px 58px -24px rgba(20, 27, 43, 0.44);
+            .name-link {
+              color: inherit;
+              text-decoration: none;
+              transition: color 0.2s ease;
+
+              &:hover {
+                color: #2563eb;
+              }
             }
+          }
 
-            .curator-img {
-              transform: scale(1.07);
+          .card-member-role {
+            margin: 0 0 4px;
+            font-size: 13.5px;
+            font-weight: 500;
+            color: #64748b;
+            letter-spacing: -0.01em;
+            max-width: 210px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+
+          .card-member-followers {
+            margin: 0 0 14px;
+            font-size: 13px;
+            font-weight: 400;
+            color: #94a3b8;
+          }
+
+          /* --- Tier / Premium Pill Badge --- */
+          .card-badge-container {
+            margin-bottom: 24px;
+
+            .card-tier-badge {
+              display: inline-block;
+              padding: 4px 16px;
+              border-radius: 9999px;
+              background: #f8fafc;
+              border: 1px solid rgba(226, 232, 240, 0.85);
+              color: #2563eb;
+              font-size: 12px;
+              font-weight: 600;
+              letter-spacing: 0.02em;
+            }
+          }
+
+          /* --- Action Buttons (Follow & Message Pills) --- */
+          .card-action-buttons {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            width: 100%;
+            max-width: 220px;
+            margin-top: auto;
+
+            .card-pill-btn {
+              flex: 1;
+              height: 44px;
+              border-radius: 9999px;
+              background: #ffffff;
+              border: 1.5px solid #f1f5f9;
+              box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              cursor: pointer;
+              transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+              text-decoration: none;
+              outline: none;
+
+              .material-symbols-outlined {
+                font-size: 20px;
+                transition: transform 0.2s ease;
+              }
+
+              &.follow-action-btn {
+                color: #2563eb;
+
+                &:hover {
+                  background: #f0f7ff;
+                  border-color: #bfdbfe;
+                  transform: translateY(-2px);
+                  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
+                }
+
+                &.active-following {
+                  background: #eff6ff;
+                  border-color: #93c5fd;
+                  color: #1d4ed8;
+                }
+
+                .spin-icon {
+                  animation: spin 1s linear infinite;
+                }
+              }
+
+              &.message-action-btn {
+                color: #334155;
+
+                &:hover {
+                  background: #0f172a;
+                  border-color: #0f172a;
+                  color: #ffffff;
+                  transform: translateY(-2px);
+                  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+                }
+              }
+
+              &:active {
+                transform: scale(0.96);
+              }
             }
           }
         }
@@ -1577,31 +1928,15 @@
           font-size: 14px;
           color: $on-surface-variant;
         }
+      }
 
-        @media (max-width: 1100px) {
-          grid-template-columns: repeat(2, 1fr);
-          gap: 24px;
-        }
+      /* Mobile swiper */
+      .curators-mobile-swiper {
+        width: 100%;
+        padding: 8px 0;
 
-        @media (max-width: 600px) {
-          grid-template-columns: 1fr;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .curator-card,
-          .curator-card .curator-img,
-          .curator-card .curator-portrait {
-            transition: none;
-          }
-
-          .curator-card:hover,
-          .curator-card:focus-within {
-            transform: none;
-
-            .curator-img {
-              transform: scale(1.02);
-            }
-          }
+        .swiper-slide {
+          width: 270px !important;
         }
       }
     }

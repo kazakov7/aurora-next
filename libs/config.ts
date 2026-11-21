@@ -60,3 +60,4 @@ export const getImageUrl = (imagePath?: string, fallback: string = ''): string =
 	if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) return imagePath;
 	return `${REACT_APP_API_URL}/${imagePath}`;
 };
+export const ACCESS_TOKEN_KEY = 'accessToken';

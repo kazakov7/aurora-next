@@ -18,41 +18,11 @@ import { Message } from "../../enums/common.enum";
 import { Member } from "../../types/member/member";
 import { DEFAULT_USER_AVATAR, getImageUrl } from "../../config";
 import { sweetMixinErrorAlert } from "../../sweetAlert";
-import FollowButton from "../common/FollowButton";
 import { useI18n } from "../../i18n";
 import { RevealOnScroll } from "../motion/RevealOnScroll";
 import { StaggerContainer } from "../motion/StaggerContainer";
 import { StaggerItem } from "../motion/StaggerItem";
-import { HoverLift } from "../motion/HoverLift";
 import useDeviceDetect from "../../hooks/useDeviceDetect";
-
-interface CuratorStat {
-  label: string;
-  value: number;
-}
-
-/** Backend qaytargan nol qiymatlar ham ko'rinadi, shuning uchun statistikalar hech qachon bo'sh qolmaydi. **/
-const buildStats = (
-  curator: Member,
-  labels: Record<string, string>,
-): CuratorStat[] => {
-  const followerStat: CuratorStat = {
-    label: labels.followers,
-    value: curator.memberFollowers,
-  };
-  const contentStats: CuratorStat[] = [
-    { label: labels.stays, value: curator.memberProperties },
-    { label: labels.tours, value: curator.memberTours },
-    { label: labels.articles, value: curator.memberArticles },
-  ];
-
-  // If there are no contributions yet, preserve the API's real zero-stay value
-  // instead of leaving the card footer blank.
-  const primaryContentStat =
-    contentStats.find((stat) => stat.value > 0) ?? contentStats[0];
-
-  return [followerStat, primaryContentStat];
-};
 
 interface CommunityCuratorsProps {
   travelers: Member[];
@@ -85,6 +55,7 @@ const CommunityCurators = ({
   const [updatingFollowIds, setUpdatingFollowIds] = useState<
     Record<string, boolean>
   >({});
+
   /** APOLLO REQUESTS **/
   const [subscribe] = useMutation(SUBSCRIBE);
   const [unsubscribe] = useMutation(UNSUBSCRIBE);
@@ -103,6 +74,7 @@ const CommunityCurators = ({
       },
     },
   });
+
   const followingIds = useMemo(
     () =>
       new Set<string>(
@@ -197,80 +169,131 @@ const CommunityCurators = ({
       Boolean(updatingFollowIds[curator._id]) || isInitialFollowSync;
     const avatarUrl = getImageUrl(curator.memberImage, DEFAULT_USER_AVATAR);
     const isSelf = curator._id === user?._id;
-    const stats = buildStats(curator, {
-      followers: t("home.community.followers"),
-      stays: t("home.community.stays"),
-      tours: t("home.community.tours"),
-      articles: t("home.community.articles"),
-    });
+
+    const memberRole =
+      curator.memberDesc ||
+      (curator.memberType ? tEnum("memberType", curator.memberType) : "") ||
+      "Travel Explorer";
+
+    const followersCount = curator.memberFollowers ?? 0;
+    const followersLabel = `${followersCount.toLocaleString()} ${t(
+      "home.community.followers",
+    )}`;
+
+    const badgeLabel = curator.memberType === "AGENT" ? "Agent" : "Premium";
 
     return (
-      <article className="curator-card" style={{ height: "100%" }}>
-        <div className="curator-portrait">
-          <img
-            src={avatarUrl}
-            alt={curator.memberFullName || curator.memberNick}
-            className="curator-img"
-            onError={(event) => {
-              event.currentTarget.src = DEFAULT_USER_AVATAR;
-            }}
-          />
-          <span className="portrait-sheen" aria-hidden="true" />
-          <span className="curator-index" aria-hidden="true">
-            {String(index + 1).padStart(2, "0")}
+      <article className="modern-curator-card">
+        {/* Top Right Status Indicators: Green Online Dot + Blue Star Verified Badge */}
+        <div className="card-top-indicators">
+          <span className="online-status-dot" aria-label="Online" />
+          <span className="verified-star-badge" aria-label="Verified">
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+            >
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
           </span>
         </div>
 
-        <div className="curator-body">
-          {curator.memberType ? (
-            <span className="curator-overline">
-              {tEnum("memberType", curator.memberType)}
-            </span>
-          ) : null}
+        {/* Circular Avatar Ring */}
+        <div className="card-avatar-ring">
+          <Link
+            href={isSelf ? "/mypage" : `/member?memberId=${curator._id}`}
+            className="avatar-link"
+          >
+            <img
+              src={avatarUrl}
+              alt={curator.memberFullName || curator.memberNick}
+              className="curator-avatar-img"
+              onError={(event) => {
+                event.currentTarget.src = DEFAULT_USER_AVATAR;
+              }}
+            />
+          </Link>
+        </div>
 
-          <h3 className="curator-name">
-            <Link
-              href={isSelf ? "/mypage" : `/member?memberId=${curator._id}`}
-              className="curator-link"
+        {/* Name */}
+        <h3 className="card-member-name">
+          <Link
+            href={isSelf ? "/mypage" : `/member?memberId=${curator._id}`}
+            className="name-link"
+          >
+            {curator.memberFullName || curator.memberNick}
+          </Link>
+        </h3>
+
+        {/* Role */}
+        <p className="card-member-role" title={memberRole}>
+          {memberRole}
+        </p>
+
+        {/* Followers */}
+        <p className="card-member-followers">{followersLabel}</p>
+
+        {/* Badge Pill */}
+        <div className="card-badge-container">
+          <span className="card-tier-badge">{badgeLabel}</span>
+        </div>
+
+        {/* Action Buttons: Follow (left) & Chat (right) */}
+        <div className="card-action-buttons">
+          {!isSelf ? (
+            <button
+              type="button"
+              className={`card-pill-btn follow-action-btn ${
+                isFollowing ? "active-following" : ""
+              }`}
+              onClick={(event) =>
+                followHandler(event, curator._id, isFollowing)
+              }
+              disabled={isUpdatingFollow}
+              aria-label={
+                isFollowing ? t("common.unfollow") : t("common.follow")
+              }
+              title={
+                isFollowing ? t("common.unfollow") : t("common.follow")
+              }
             >
-              {curator.memberFullName || curator.memberNick}
-            </Link>
-          </h3>
-
-          {curator.memberDesc ? (
-            <p className="curator-desc">{curator.memberDesc}</p>
+              {isUpdatingFollow ? (
+                <span className="material-symbols-outlined spin-icon">
+                  sync
+                </span>
+              ) : isFollowing ? (
+                <span className="material-symbols-outlined check-icon">
+                  how_to_reg
+                </span>
+              ) : (
+                <span className="material-symbols-outlined plus-icon">
+                  person_add
+                </span>
+              )}
+            </button>
           ) : (
-            <p className="curator-desc">No description</p>
+            <Link
+              href="/mypage"
+              className="card-pill-btn follow-action-btn"
+              title="You"
+            >
+              <span className="material-symbols-outlined self-icon">
+                person
+              </span>
+            </Link>
           )}
 
-          <div className="curator-footer">
-            <span className="curator-stats">
-              {stats.map((stat, statIndex) => (
-                <React.Fragment key={stat.label}>
-                  {statIndex > 0 ? (
-                    <span className="stat-dot" aria-hidden="true" />
-                  ) : null}
-                  <span className="stat">
-                    <span className="stat-value">{stat.value}</span>
-                    <span className="stat-label">{stat.label}</span>
-                  </span>
-                </React.Fragment>
-              ))}
+          <Link
+            href={isSelf ? "/mypage" : `/chat?recipientId=${curator._id}`}
+            className="card-pill-btn message-action-btn"
+            aria-label={t("navigation.chat")}
+            title={t("navigation.chat")}
+          >
+            <span className="material-symbols-outlined chat-icon">
+              chat_bubble
             </span>
-
-            {!isSelf ? (
-              <span className="curator-action">
-                <FollowButton
-                  isFollowing={isFollowing}
-                  isLoading={isUpdatingFollow}
-                  onClick={(event) =>
-                    followHandler(event, curator._id, isFollowing)
-                  }
-                  size="sm"
-                />
-              </span>
-            ) : null}
-          </div>
+          </Link>
         </div>
       </article>
     );
@@ -306,7 +329,7 @@ const CommunityCurators = ({
             <Swiper
               modules={[A11y, Keyboard]}
               keyboard={{ enabled: true }}
-              spaceBetween={12}
+              spaceBetween={16}
               slidesPerView="auto"
               slidesOffsetBefore={16}
               slidesOffsetAfter={16}
@@ -322,9 +345,7 @@ const CommunityCurators = ({
           <StaggerContainer className="curators-grid">
             {curators.map((curator: Member, index: number) => (
               <StaggerItem key={curator._id}>
-                <HoverLift style={{ height: "100%" }}>
-                  {renderCuratorCard(curator, index)}
-                </HoverLift>
+                {renderCuratorCard(curator, index)}
               </StaggerItem>
             ))}
           </StaggerContainer>

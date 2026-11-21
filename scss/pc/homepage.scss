@@ -318,10 +318,14 @@
         .search-filter-container {
           position: relative;
           width: 100%;
-          background: #ffffff;
+          background: rgba(255, 255, 255, 0.18);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
           border-radius: 9999px; // Pill shape
           padding: 8px;
-          box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+          border: 1px solid rgba(255, 255, 255, 0.32);
+          box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22),
+            inset 0 1px 1px rgba(255, 255, 255, 0.35);
           margin-top: 48px;
           margin-bottom: 72px;
 
@@ -337,21 +341,25 @@
               gap: 12px;
               padding: 12px 24px;
               border-radius: 9999px;
-              border: none;
+              border: 1px solid transparent;
               background: none;
               font-family: inherit;
               cursor: pointer;
-              transition: background 0.2s;
+              transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
               text-align: left;
 
               &:hover,
               &.active {
-                background: #f8fafc;
+                background: rgba(255, 255, 255, 0.24);
+                backdrop-filter: blur(10px);
+                -webkit-backdrop-filter: blur(10px);
+                border-color: rgba(255, 255, 255, 0.4);
               }
 
               .item-icon {
-                color: $primary;
+                color: #ffffff;
                 font-size: 24px;
+                filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
               }
 
               .item-text {
@@ -361,13 +369,17 @@
                 .label {
                   font-size: 11px;
                   font-weight: 700;
-                  color: #94a3b8;
+                  color: rgba(255, 255, 255, 0.85);
+                  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
                   margin-bottom: 2px;
+                  letter-spacing: 0.04em;
+                  text-transform: uppercase;
                 }
                 .value {
                   font-size: 14px;
                   font-weight: 600;
-                  color: #1a2332;
+                  color: #ffffff;
+                  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
                 }
                 .date-inputs {
                   display: flex;
@@ -379,7 +391,8 @@
                     background: transparent;
                     font-size: 14px;
                     font-weight: 600;
-                    color: #1a2332;
+                    color: #ffffff;
+                    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
                     font-family: inherit;
                     outline: none;
                     cursor: pointer;
@@ -387,12 +400,14 @@
                     padding: 0;
 
                     &::-webkit-calendar-picker-indicator {
-                      display: none;
+                      filter: invert(1);
+                      cursor: pointer;
+                      opacity: 0.85;
                     }
                   }
 
                   .date-separator {
-                    color: #94a3b8;
+                    color: rgba(255, 255, 255, 0.75);
                     font-size: 14px;
                     flex-shrink: 0;
                   }
@@ -406,18 +421,21 @@
               border-radius: 50%;
               margin-right: 15px;
               background: $primary;
-              border: none;
+              border: 1px solid rgba(255, 255, 255, 0.4);
               display: flex;
               align-items: center;
               justify-content: center;
               cursor: pointer;
               color: #ffffff;
               flex-shrink: 0;
-              transition: background 0.2s;
-              box-shadow: 0 8px 16px rgba(0, 97, 148, 0.24);
+              transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+              box-shadow: 0 8px 20px rgba(0, 97, 148, 0.35);
 
               &:hover {
                 background: $primary-container;
+                transform: scale(1.05);
+                box-shadow: 0 12px 28px rgba(0, 97, 148, 0.45);
+              }
               }
 
               svg {

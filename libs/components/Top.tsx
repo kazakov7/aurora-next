@@ -65,6 +65,7 @@ const Top = () => {
     else if (pathname.startsWith("/destination")) setActivePath("destinations");
     else if (pathname.startsWith("/community")) setActivePath("community");
     else if (pathname.startsWith("/mypage")) setActivePath("my-page");
+    else if (pathname.startsWith("/ai")) setActivePath("ai");
     else if (pathname.startsWith("/chat")) setActivePath("chat");
     else if (pathname.startsWith("/cs")) setActivePath("customer-service");
   }, [router.pathname]);
@@ -178,6 +179,9 @@ const Top = () => {
                 className={`nav-item ${activePath === "chat" ? "active" : ""}`}
               >
                 {t("navigation.chat")}
+              </Link>
+              <Link href="/ai" className={`nav-item ${activePath === "ai" ? "active" : ""}`}>
+                Aurora AI
               </Link>
               <Link
                 href="/cs"
@@ -328,6 +332,7 @@ const Top = () => {
                 ["destinations", "/destination", t("navigation.destinations"), "map"],
                 ["community", "/community", t("navigation.community"), "forum"],
                 ["chat", "/chat", t("navigation.chat"), "chat_bubble"],
+                ["ai", "/ai", "Aurora AI", "auto_awesome"],
                 ["customer-service", "/cs", t("navigation.customerService"), "support_agent"],
               ].map(([key, href, label, icon]) => (
                 <Link

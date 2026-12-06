@@ -1,13 +1,34 @@
 import { useEffect, useRef, useState } from 'react';
 import type { NextPage } from 'next';
 import Link from 'next/link';
-import { useRouter } from 'next/router';
+import Head from 'next/head';
+import { useI18n } from '../../libs/i18n';
+import useAuthSession from '../../libs/hooks/useAuthSession';
 import { useReactiveVar } from '@apollo/client';
 import { userVar } from '../../apollo/store';
 import { Box, Button, TextField, Typography, Paper, Stack } from '@mui/material';
 import { getJwtToken } from '../../libs/auth';
 
-type Message = { role: 'user' | 'assistant'; text: string };
+type Listing = { kind: 'hotel' | 'tour' | 'destination'; id: string; name: string; city?: string; country?: string; price?: number; nightlyPrice?: number; currency?: string };
+type Message = { role: 'user' | 'assistant'; text: string; cards?: Listing[]; mode?: string };
+const fence = String.fromCharCode(96).repeat(3);
+function MessageText({ text }: { text: string }) {
+  // Render a safe Markdown subset as React text, never raw HTML.
+  const inline = (line: string) => line.split(/(\*\*[^*]+\*\*)/g).map((part, i) => part.startsWith('**') && part.endsWith('**') ? <strong key={i}>{part.slice(2, -2)}</strong> : part);
+  return <Box sx={{ overflowWrap: 'anywhere' }}>{text.split(fence).map((chunk, i) => i % 2 ? <Box key={i} component="pre" sx={{ whiteSpace: 'pre-wrap', bgcolor: 'background.paper', p: 1, borderRadius: 1 }}>{chunk}</Box> : <Box key={i}>{chunk.split('\n').map((line, j) => {
+    const heading = line.match(/^#{1,6}\s+(.+)$/);
+    return <Typography component="div" key={j} sx={{ whiteSpace: 'pre-wrap', minHeight: line ? undefined : '0.6em', fontWeight: heading ? 700 : undefined, mt: heading ? 1 : 0 }}>{inline(heading ? heading[1] : line.replace(/^[-*]\s+/, '• '))}</Typography>;
+  })}</Box>)}</Box>;
+}
+function ListingCards({ cards }: { cards: Listing[] }) {
+  return <Stack spacing={1} sx={{ mt: 1 }}>{cards.filter(card => ['hotel', 'tour', 'destination'].includes(card.kind) && /^[a-f0-9]{24}$/i.test(card.id)).map(card => <Paper key={card.kind + card.id} variant="outlined" sx={{ p: 1.5 }}>
+    <Typography fontWeight={700}>{card.name}</Typography>
+    <Typography variant="caption">{card.city || card.country || card.kind}</Typography>
+    {typeof card.nightlyPrice === 'number' && <Typography>{card.currency} {card.nightlyPrice} / night</Typography>}
+    {typeof card.price === 'number' && <Typography>{card.currency} {card.price}</Typography>}
+    <Link href={{ pathname: '/' + (card.kind === 'hotel' ? 'property' : card.kind) + '/detail', query: { id: card.id } }}>View on Aurora</Link>
+  </Paper>)}</Stack>;
+}
 type Conversation = { _id: string; title: string };
 const endpoint = (process.env.NEXT_PUBLIC_AURORA_GRAPHQL_URL || process.env.REACT_APP_API_GRAPHQL_URL || 'http://localhost:3007/graphql').replace(/\/graphql\/?$/, '') + '/ai';
 async function api(path: string, token: string, method = 'GET', body?: object, signal?: AbortSignal) {
@@ -25,7 +46,7 @@ async function streamChat(token: string, body: object, signal: AbortSignal, onDe
   const res = await fetch(endpoint + '/chat/stream', { method: 'POST', signal, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!res.ok || !res.body) throw new Error('Aurora AI request failed (' + res.status + ').');
   const reader = res.body.getReader(), decoder = new TextDecoder();
-  let buffer = '', result: { conversationId: string; message: string; mode: string } | undefined;
+  let buffer = '', result: { conversationId: string; message: string; mode: string; cards?: Listing[] } | undefined;
   const consume = (frame: string) => {
     const payload = frame.split(/\r?\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n');
     if (!payload) return;
@@ -47,8 +68,9 @@ async function streamChat(token: string, body: object, signal: AbortSignal, onDe
   return result;
 }
 const AuroraAi: NextPage = () => {
-  const router = useRouter();
-  const t = labels[router.locale === 'ko' ? 'ko' : router.locale === 'uz' ? 'uz' : 'en'];
+  const { locale } = useI18n();
+  const authChecked = useAuthSession();
+  const t = labels[locale === 'ko' ? 'ko' : locale === 'uz' ? 'uz' : 'en'];
   const member = useReactiveVar(userVar);
   const [pending, setPending] = useState('');
   const [preferences, setPreferences] = useState('');
@@ -66,7 +88,7 @@ const AuroraAi: NextPage = () => {
     const sync = () => setToken(getJwtToken());
     sync(); window.addEventListener('storage', sync); window.addEventListener('focus', sync);
     return () => { window.removeEventListener('storage', sync); window.removeEventListener('focus', sync); request.current?.abort(); };
-  }, [member._id]);
+  }, [member._id, authChecked]);
   useEffect(() => {
     request.current?.abort(); request.current = null;
     setItems([]); setId(null); setMessages([]); setBusy(false); setInput(''); setError(''); setMode(''); setTitle(''); setPending(''); setPreferences('');
@@ -99,8 +121,15 @@ const AuroraAi: NextPage = () => {
     if (!valid(signal)) return;
     setId(data.conversationId); setMode(data.mode); setInput(''); setPending('');
     if (!id) setTitle(message.slice(0, 100));
-    setMessages(old => [...old, { role: 'user', text: message }, { role: 'assistant', text: data.message }]);
+    setMessages(old => [...old, { role: 'user', text: message }, { role: 'assistant', text: data.message, cards: data.cards, mode: data.mode }]);
     await refresh(signal);
+  }); }
+  function regenerate() { if (!id || messages.length < 2) return; void run(async signal => {
+    setPending('');
+    const data = await streamChat(token, { conversationId: id, regenerate: true }, signal, text => { if (valid(signal)) setPending(old => old + text); });
+    if (!valid(signal)) return;
+    setMessages(old => [...old.slice(0, -1), { role: 'assistant', text: data.message, cards: data.cards, mode: data.mode }]);
+    setMode(data.mode); setPending(''); await refresh(signal);
   }); }
   function rename() { if (!id || !title.trim()) return; void run(async signal => {
     await api('/conversations/' + id, token, 'PATCH', { title }, signal); await refresh(signal);
@@ -113,6 +142,7 @@ const AuroraAi: NextPage = () => {
     if (valid(signal)) setPreferences(data.preferences);
   }); }
   return <Box sx={{ minHeight: '100vh', p: { xs: 2, md: 4 }, bgcolor: 'background.default' }}>
+    <Head><title>Aurora AI</title></Head>
     <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} sx={{ maxWidth: 1200, mx: 'auto' }}>
       <Paper variant="outlined" sx={{ p: 2, width: { xs: '100%', md: 260 }, flexShrink: 0 }}>
         <Stack spacing={1}><Link href="/">{t.home}</Link><Button variant="contained" disabled={busy} onClick={reset}>{t.newChat}</Button>
@@ -132,9 +162,9 @@ const AuroraAi: NextPage = () => {
         <Paper variant="outlined" sx={{ minHeight: 320, p: 2 }}><Stack spacing={2} aria-live="polite">
           {!messages.length && <Typography>{t.prompt}</Typography>}
           {messages.map((m, i) => <Box key={i} sx={{ alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start', bgcolor: 'action.hover', borderRadius: 2, p: 2, maxWidth: '95%', overflowWrap: 'anywhere' }}>
-            <Typography variant="caption">{m.role === 'user' ? t.you : 'Aurora AI'}</Typography><Typography sx={{ whiteSpace: 'pre-wrap' }}>{m.text}</Typography>
-            {m.role === 'assistant' && <Button size="small" onClick={() => navigator.clipboard.writeText(m.text).catch(() => setError('Copy failed'))}>{t.copy}</Button>}
-          </Box>)}{pending && <Box sx={{ p: 2, bgcolor: 'action.hover', borderRadius: 2, overflowWrap: 'anywhere' }}><Typography variant="caption">Aurora AI</Typography><Typography sx={{ whiteSpace: 'pre-wrap' }}>{pending}</Typography></Box>}{busy && !pending && <Typography>{t.loading}</Typography>}
+            <Typography variant="caption">{m.role === 'user' ? t.you : 'Aurora AI'}</Typography><MessageText text={m.text}/>{m.mode === 'mock' && <Typography variant="caption">{t.mock}</Typography>}{!!m.cards?.length && <ListingCards cards={m.cards}/>}
+            {m.role === 'assistant' && <Button size="small" onClick={() => navigator.clipboard.writeText(m.text).catch(() => setError('Copy failed'))}>{t.copy}</Button>}{m.role === 'assistant' && i === messages.length - 1 && <Button size="small" disabled={busy} onClick={regenerate}>{locale === 'ko' ? '다시 생성' : locale === 'uz' ? 'Qayta javob berish' : 'Regenerate'}</Button>}
+          </Box>)}{pending && <Box sx={{ p: 2, bgcolor: 'action.hover', borderRadius: 2, overflowWrap: 'anywhere' }}><Typography variant="caption">Aurora AI</Typography><MessageText text={pending}/></Box>}{busy && !pending && <Typography>{t.loading}</Typography>}
         </Stack></Paper>
         {error && <Typography role="alert" color="error">{error}</Typography>}
         <Box component="form" onSubmit={e => { e.preventDefault(); send(); }}><Stack spacing={1}>

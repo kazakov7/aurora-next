@@ -15,9 +15,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: npm
+          cache: yarn
       - name: Install, build and test
         run: |
-          npm ci
-          npm run build
-          npm run i18n:check
+          yarn install --frozen-lockfile
+          yarn build
+          yarn i18n:check

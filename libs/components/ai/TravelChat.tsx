@@ -1,129 +1,213 @@
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import React, { FormEvent, Fragment, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { AutoAwesome, ChatBubbleOutline, Close, RestartAlt, Send, StopCircleOutlined } from '@mui/icons-material';
-import { getJwtToken } from '../../auth';
-import { getImageUrl, REACT_APP_API_URL } from '../../config';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useReactiveVar } from '@apollo/client';
+import { userVar } from '../../../apollo/store';
+import {
+  ArrowUpward,
+  AutoAwesome,
+  Close,
+  CloseFullscreen,
+  ExploreOutlined,
+  HotelOutlined,
+  MapOutlined,
+  NorthEast,
+  OpenInFull,
+  RestartAlt,
+  StopRounded,
+} from '@mui/icons-material';
+import { getImageUrl } from '../../config';
+import type { TravelChatCard as Card, TravelChatCatalog, TravelChatMessage as Message, TravelChatPhase } from '../../types/ai';
+import { ChatLimitError, chatErrorMessage, chatHistoryStorageKey, completedChatHistory, readChatHistory, streamMessage } from './travelChat.client';
 import { useI18n } from '../../i18n';
 
-type Card = {
-  kind: 'hotel' | 'tour' | 'destination';
-  id: string;
-  name: string;
-  city?: string;
-  country?: string;
-  nightlyPrice?: number;
-  price?: number;
-  currency?: string;
-  image?: string;
-  description?: string;
-  address?: string;
-  maxGuests?: number;
-  start?: string;
-  end?: string;
-  remainingSeats?: number;
-};
-type Message = { role: 'user' | 'assistant'; text: string; cards?: Card[]; hotelCity?: string | null };
-type Reply = { message: string; cards?: Card[]; hotelCity?: string | null };
-const storageKey = 'aurora.travelChat';
-const guestKey = 'aurora.travelChat.guest';
-
-class ChatLimitError extends Error {
-  constructor(readonly resetAt: number) { super('rate-limit'); }
-}
-
-function limitError(value: unknown) {
-  const resetAt = typeof value === 'string' ? Date.parse(value) : NaN;
-  return new ChatLimitError(Number.isFinite(resetAt) ? resetAt : Date.now() + 60000);
-}
 const detailPath = { hotel: '/property/detail', tour: '/tour/detail', destination: '/destination/detail' };
+const appleEase = [0.16, 1, 0.3, 1] as const;
+const phaseMessageKeys: Record<TravelChatPhase, string> = {
+  checking: 'travelChat.phaseChecking',
+  searching: 'travelChat.phaseSearching',
+  answering: 'travelChat.phaseAnswering',
+};
 
-function readHistory(): Message[] {
-  try {
-    const value = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
-    if (!Array.isArray(value) || value.length % 2) return [];
-    const recent = value.slice(-40);
-    return recent.every((message, index) =>
-      message?.role === (index % 2 ? 'assistant' : 'user') && typeof message.text === 'string'
-    ) ? recent : [];
-  } catch {
-    return [];
+/** Safe, dependency-free inline markdown (**bold**, `code`) */
+function renderInline(line: string, keyPrefix: string): React.ReactNode[] {
+  const parts: React.ReactNode[] = [];
+  const regex = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let idx = 0;
+
+  while ((match = regex.exec(line)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(
+        <Fragment key={`${keyPrefix}-t-${idx++}`}>
+          {line.slice(lastIndex, match.index)}
+        </Fragment>,
+      );
+    }
+    const token = match[0];
+    if (token.startsWith('**') && token.endsWith('**')) {
+      parts.push(
+        <strong key={`${keyPrefix}-b-${idx++}`}>{token.slice(2, -2)}</strong>,
+      );
+    } else if (token.startsWith('`') && token.endsWith('`')) {
+      parts.push(
+        <code key={`${keyPrefix}-c-${idx++}`}>{token.slice(1, -1)}</code>,
+      );
+    }
+    lastIndex = match.index + token.length;
   }
+
+  if (lastIndex < line.length) {
+    parts.push(
+      <Fragment key={`${keyPrefix}-e-${idx++}`}>
+        {line.slice(lastIndex)}
+      </Fragment>,
+    );
+  }
+  return parts;
 }
 
-async function streamMessage(body: object, signal: AbortSignal, onDelta: (text: string) => void): Promise<Reply> {
-  const auth = getJwtToken();
-  let guestToken: string | null = null;
-  try { guestToken = localStorage.getItem(guestKey); } catch {}
-  const response = await fetch(REACT_APP_API_URL.replace(/\/$/, '') + '/ai/chat/stream', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: 'Bearer ' + auth } : {}) },
-    body: JSON.stringify({ ...body, guestToken }),
-    signal,
-  });
-  if (response.status === 429) throw limitError((await response.json().catch(() => null))?.resetAt);
-  if (!response.ok || !response.body) throw new Error('unavailable');
+/** Safe block markdown renderer (paragraphs, headings, bullet & numbered lists) */
+function renderFormattedText(text: string): React.ReactNode {
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const blocks: React.ReactNode[] = [];
+  let listType: 'ul' | 'ol' | null = null;
+  let listItems: React.ReactNode[] = [];
+  let paraLines: string[] = [];
 
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-  let reply: Reply | undefined;
-  try {
-    while (true) {
-      const chunk = await reader.read();
-      buffer += decoder.decode(chunk.value, { stream: !chunk.done });
-      const frames = buffer.split(/\r?\n\r?\n/);
-      buffer = frames.pop() ?? '';
-      for (const frame of frames) {
-        const data = frame.split(/\r?\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n');
-        if (!data) continue;
-        const event = JSON.parse(data);
-        if (event.type === 'delta' && typeof event.text === 'string') onDelta(event.text);
-        if (event.type === 'session' && typeof event.guestToken === 'string') {
-          try { localStorage.setItem(guestKey, event.guestToken); } catch {}
-        }
-        if (event.type === 'limit') throw limitError(event.resetAt);
-        if (event.type === 'error') throw new Error('unavailable');
-        if (event.type === 'done' && typeof event.message === 'string') reply = event;
-      }
-      if (chunk.done) break;
+  const flushParagraph = () => {
+    if (!paraLines.length) return;
+    const blockIdx = blocks.length;
+    blocks.push(
+      <p key={`p-${blockIdx}`} className="aurora-travel-chat__para">
+        {paraLines.map((line, i) => (
+          <Fragment key={`pl-${i}`}>
+            {i > 0 && <br />}
+            {renderInline(line, `p-${blockIdx}-${i}`)}
+          </Fragment>
+        ))}
+      </p>,
+    );
+    paraLines = [];
+  };
+
+  const flushList = () => {
+    if (!listType || !listItems.length) return;
+    const blockIdx = blocks.length;
+    if (listType === 'ul') {
+      blocks.push(
+        <ul key={`ul-${blockIdx}`} className="aurora-travel-chat__list">
+          {listItems}
+        </ul>,
+      );
+    } else {
+      blocks.push(
+        <ol key={`ol-${blockIdx}`} className="aurora-travel-chat__list aurora-travel-chat__list--ordered">
+          {listItems}
+        </ol>,
+      );
     }
-  } finally {
-    await reader.cancel().catch(() => undefined);
-  }
-  if (!reply) throw new Error('unavailable');
-  return reply;
+    listType = null;
+    listItems = [];
+  };
+
+  lines.forEach((rawLine, index) => {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      flushParagraph();
+      flushList();
+      return;
+    }
+
+    const headingMatch = trimmed.match(/^#{1,3}\s+(.+)$/);
+    if (headingMatch) {
+      flushParagraph();
+      flushList();
+      blocks.push(
+        <p key={`h-${index}`} className="aurora-travel-chat__heading">
+          {renderInline(headingMatch[1], `h-${index}`)}
+        </p>,
+      );
+      return;
+    }
+
+    const ulMatch = trimmed.match(/^[-*•]\s+(.+)$/);
+    if (ulMatch) {
+      flushParagraph();
+      if (listType !== 'ul') flushList();
+      listType = 'ul';
+      listItems.push(
+        <li key={`li-${index}`}>{renderInline(ulMatch[1], `ul-${index}`)}</li>,
+      );
+      return;
+    }
+
+    const olMatch = trimmed.match(/^\d+[.)]\s+(.+)$/);
+    if (olMatch) {
+      flushParagraph();
+      if (listType !== 'ol') flushList();
+      listType = 'ol';
+      listItems.push(
+        <li key={`li-${index}`}>{renderInline(olMatch[1], `ol-${index}`)}</li>,
+      );
+      return;
+    }
+
+    flushList();
+    paraLines.push(rawLine);
+  });
+
+  flushParagraph();
+  flushList();
+
+  return blocks.length ? blocks : text;
 }
 
 export default function TravelChat() {
   const { t, locale, formatDate } = useI18n();
   const { pathname } = useRouter();
+  const shouldReduceMotion = useReducedMotion();
+  /** APOLLO REQUESTS **/
+  const user = useReactiveVar(userVar);
+  const storageKey = chatHistoryStorageKey(user._id);
+
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
+  const [activePrompt, setActivePrompt] = useState('');
   const [pending, setPending] = useState('');
   const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState<TravelChatPhase>('checking');
   const [error, setError] = useState('');
   const [resetAt, setResetAt] = useState<number | null>(null);
+
   const activeRequest = useRef<AbortController | null>(null);
   const widget = useRef<HTMLDivElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
   const dismiss = useRef<HTMLButtonElement>(null);
   const feed = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+  /** LIFECYCLES **/
   useEffect(() => {
-    setMessages(readHistory());
+    activeRequest.current?.abort('session-changed');
+    activeRequest.current = null;
+    setMessages(readChatHistory(storageKey));
+    setInput(''); setError(''); setResetAt(null); setPending(''); setActivePrompt(''); setBusy(false);
     const sync = (event: StorageEvent) => {
       if (event.key !== storageKey && event.key !== null) return;
-      activeRequest.current?.abort();
-      setMessages(readHistory());
+      activeRequest.current?.abort('history-sync');
+      setMessages(readChatHistory(storageKey));
     };
     window.addEventListener('storage', sync);
     return () => {
       window.removeEventListener('storage', sync);
-      activeRequest.current?.abort();
+      activeRequest.current?.abort('unmount');
     };
-  }, []);
+  }, [storageKey]);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -131,7 +215,10 @@ export default function TravelChat() {
     const element = widget.current;
     if (!element) return;
     const resize = () => {
-      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      const inset = Math.max(
+        0,
+        window.innerHeight - viewport.height - viewport.offsetTop,
+      );
       element.style.setProperty('--chat-keyboard', inset + 'px');
       element.style.setProperty('--chat-visual-height', viewport.height + 'px');
       element.dataset.keyboard = String(inset >= 100);
@@ -148,17 +235,36 @@ export default function TravelChat() {
     };
   }, [open]);
 
-  useEffect(() => { if (open) dismiss.current?.focus(); }, [open]);
   useEffect(() => {
-    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+    if (open) {
+      const id = window.setTimeout(() => textareaRef.current?.focus(), 140);
+      return () => window.clearTimeout(id);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (feed.current) {
+      feed.current.scrollTop = feed.current.scrollHeight;
+    }
   }, [open, messages, pending, busy]);
 
   useEffect(() => {
     if (resetAt === null) return;
-    const timer = window.setTimeout(() => setResetAt(null), Math.max(0, resetAt - Date.now()));
+    const timer = window.setTimeout(
+      () => setResetAt(null),
+      Math.max(0, resetAt - Date.now()),
+    );
     return () => window.clearTimeout(timer);
   }, [resetAt]);
 
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 112) + 'px';
+  }, [input, open]);
+
+  /** HANDLERS **/
   function close() {
     setOpen(false);
     launcher.current?.focus();
@@ -175,119 +281,575 @@ export default function TravelChat() {
     }
   }
 
-  async function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const message = input.trim();
-    if (!message || activeRequest.current || (resetAt !== null && resetAt > Date.now())) return;
+  async function submitMessage(rawText: string, clearComposer: boolean) {
+    const message = rawText.trim();
+    if (
+      !message ||
+      activeRequest.current ||
+      (resetAt !== null && resetAt > Date.now())
+    ) {
+      return;
+    }
+
     const controller = new AbortController();
     activeRequest.current = controller;
     setBusy(true);
     setError('');
     setPending('');
+    setActivePrompt(message);
+    setPhase('checking');
+    let streamedText = '';
+    let retrievedCatalog: TravelChatCatalog | undefined;
+    if (clearComposer) setInput('');
+
     try {
-      const history = messages.slice(-12).map(({ role, text }) => ({ role, text: text.slice(0, role === 'user' ? 2000 : 8000) }));
-      const hotelCity = messages.slice().reverse().find(turn => turn.hotelCity !== undefined)?.hotelCity;
-      const reply = await streamMessage({ message, history, hotelCity, locale }, controller.signal, delta =>
-        setPending(current => current + delta)
+      const history = completedChatHistory(messages);
+      const hotelCity = messages
+        .slice()
+        .reverse()
+        .find((turn) => !turn.interrupted && turn.hotelCity !== undefined)?.hotelCity;
+      const previousReply = messages.slice().reverse().find(turn => turn.role === 'assistant' && (!turn.interrupted || turn.context));
+      const context = previousReply?.context ?? {
+        searches: [], references: previousReply?.cards?.map(({ kind, id }) => ({ kind, id })) ?? [],
+      };
+      const reply = await streamMessage(
+        { message, history, hotelCity, locale, context },
+        controller.signal,
+        (delta) => { streamedText += delta; setPending(streamedText); },
+        setPhase,
+        (catalog) => { retrievedCatalog = catalog; },
       );
       if (controller.signal.aborted) return;
-      updateHistory([...messages, { role: 'user', text: message }, {
-        role: 'assistant', text: reply.message, cards: reply.cards, hotelCity: reply.hotelCity,
-      }]);
-      setInput('');
+      updateHistory([
+        ...messages,
+        { role: 'user', text: message },
+        {
+          role: 'assistant',
+          text: reply.message,
+          cards: reply.cards,
+          hotelCity: reply.hotelCity,
+          context: reply.context,
+        },
+      ]);
     } catch (failure) {
-      if (!controller.signal.aborted) {
+      const stoppedByUser = controller.signal.aborted && controller.signal.reason === 'user-stop';
+      if (!controller.signal.aborted || stoppedByUser) {
+        if (clearComposer) setInput(message);
+        if (streamedText.trim() || retrievedCatalog?.cards?.length) {
+          updateHistory([...messages, { role: 'user', text: message }, {
+            ...retrievedCatalog, role: 'assistant',
+            text: streamedText.trim() ? streamedText : t('travelChat.catalogResultsReady'), interrupted: true,
+          }]);
+        }
         if (failure instanceof ChatLimitError) setResetAt(failure.resetAt);
-        else setError(t('travelChat.unavailable'));
+        else setError(t(stoppedByUser ? 'travelChat.interrupted' : chatErrorMessage(failure)));
       }
     } finally {
       if (activeRequest.current === controller) {
         activeRequest.current = null;
         setBusy(false);
         setPending('');
+        setActivePrompt('');
       }
     }
   }
 
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void submitMessage(input, true);
+  }
+
+  const kindLabel = (kind: Card['kind']) => {
+    if (kind === 'hotel') return t('travelChat.kindHotel');
+    if (kind === 'tour') return t('travelChat.kindTour');
+    return t('travelChat.kindDestination');
+  };
+
+  const quickPrompts = [
+    {
+      icon: <HotelOutlined fontSize="inherit" />,
+      label: t('travelChat.prompt1Label'),
+      query: t('travelChat.prompt1Query'),
+    },
+    {
+      icon: <MapOutlined fontSize="inherit" />,
+      label: t('travelChat.prompt2Label'),
+      query: t('travelChat.prompt2Query'),
+    },
+    {
+      icon: <ExploreOutlined fontSize="inherit" />,
+      label: t('travelChat.prompt3Label'),
+      query: t('travelChat.prompt3Query'),
+    },
+  ];
+
   if (pathname.startsWith('/_admin')) return null;
+
+  const isLimitActive = resetAt !== null && resetAt > Date.now();
 
   return (
     <div className="aurora-travel-chat" ref={widget}>
-      {open && <section aria-labelledby="aurora-chat-title" className="aurora-travel-chat__panel"
-        onKeyDown={event => {
-          if (event.key === 'Escape') { event.stopPropagation(); close(); }
-        }}>
-        <header className="aurora-travel-chat__header">
-          <span className="aurora-travel-chat__mark"><AutoAwesome fontSize="small" /></span>
-          <h2 id="aurora-chat-title">Aurora AI</h2>
-          <button type="button" title={t('travelChat.reset')} aria-label={t('travelChat.reset')} disabled={busy || !messages.length}
-            onClick={() => { setError(''); setInput(''); updateHistory([]); }}><RestartAlt fontSize="small" /></button>
-          <button type="button" ref={dismiss} aria-label={t('travelChat.close')} onClick={close}><Close fontSize="small" /></button>
-        </header>
-        <div className="aurora-travel-chat__feed" ref={feed} role="log" aria-label={t('travelChat.conversation')}>
-          {!messages.length && !busy && <p className="aurora-travel-chat__bubble">{t('travelChat.welcome')}</p>}
-          {messages.map((item, index) => (
-            <div key={index} className={'aurora-travel-chat__bubble' + (item.role === 'user' ? ' aurora-travel-chat__bubble--user' : '')}>
-              {item.text}
-              {Array.isArray(item.cards) && item.cards.filter(card =>
-                card && Object.prototype.hasOwnProperty.call(detailPath, card.kind) && /^[a-f0-9]{24}$/i.test(card.id) && typeof card.name === 'string'
-              ).map(card => {
-                const price = card.nightlyPrice ?? card.price;
-                const amount = typeof price === 'number' && Number.isFinite(price)
-                  ? new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(price)
-                  : '';
-                const image = typeof card.image === 'string' && /^(https?:\/\/|\/(?!\/)|uploads\/)/i.test(card.image)
-                  ? getImageUrl(card.image.startsWith('/uploads/') ? card.image.slice(1) : card.image)
-                  : '';
-                const dateRange = [card.start, card.end].map(date => date && formatDate(date)).filter(Boolean).join(' – ');
-                const details = [
-                  card.address,
-                  card.kind === 'hotel' && typeof card.maxGuests === 'number' && t('travelChat.guests', { count: card.maxGuests }),
-                  card.kind === 'tour' && dateRange,
-                  card.kind === 'tour' && Number.isFinite(card.remainingSeats) && t('travelChat.seats', { count: card.remainingSeats }),
-                ].filter(Boolean).join(' · ');
-                return <Link key={card.kind + card.id} className="aurora-travel-chat__card" onClick={close}
-                  href={{ pathname: detailPath[card.kind], query: { id: card.id } }}>
-                  {image && <img src={image} alt="" loading="lazy" referrerPolicy="no-referrer"
-                    onError={event => { event.currentTarget.hidden = true; }} />}
-                  <div className="aurora-travel-chat__card-body">
-                    <strong>{card.name}</strong>
-                    {card.city || card.country ? <span>{card.city || card.country}</span> : null}
-                    {amount && <b>{card.kind === 'hotel' ? t('travelChat.perNight', { price: amount }) : amount}</b>}
-                    {details && <span>{details}</span>}
-                    {card.description && <span className="aurora-travel-chat__card-description">{card.description}</span>}
-                    <span className="aurora-travel-chat__card-link">{t('travelChat.viewDetails')} →</span>
-                  </div>
-                </Link>;
-              })}
-            </div>
-          ))}
-          {busy && <>
-            <div className="aurora-travel-chat__bubble aurora-travel-chat__bubble--user">{input}</div>
-            <div className="aurora-travel-chat__bubble">{pending || t('travelChat.waiting')}</div>
-          </>}
-        </div>
-        {resetAt !== null && <p role="status" className="aurora-travel-chat__error">
-          {t('travelChat.limitReset', { time: formatDate(new Date(resetAt), { dateStyle: 'short', timeStyle: 'short' }) })}
-        </p>}
-        {error && <p role="alert" className="aurora-travel-chat__error">{error}</p>}
-        <form className="aurora-travel-chat__form" onSubmit={send}>
-          <textarea aria-label={t('travelChat.placeholder')} placeholder={t('travelChat.placeholder')} rows={2}
-            maxLength={2000} value={input} disabled={busy} onChange={event => setInput(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
-                event.preventDefault(); event.currentTarget.form?.requestSubmit();
+      <AnimatePresence>
+        {open && (
+          <motion.section
+            key="aurora-chat-panel"
+            aria-labelledby="aurora-chat-title"
+            className={`aurora-travel-chat__panel ${
+              expanded ? 'is-expanded' : ''
+            }`}
+            initial={
+              shouldReduceMotion
+                ? { opacity: 0 }
+                : { opacity: 0, y: 18, scale: 0.94 }
+            }
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={
+              shouldReduceMotion
+                ? { opacity: 0 }
+                : { opacity: 0, y: 14, scale: 0.96 }
+            }
+            transition={{ duration: 0.28, ease: appleEase }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                close();
               }
-            }} />
-          {busy
-            ? <button type="button" aria-label={t('travelChat.stop')} onClick={() => activeRequest.current?.abort()}><StopCircleOutlined fontSize="small" /></button>
-            : <button type="submit" aria-label={t('travelChat.send')} disabled={!input.trim() || resetAt !== null}><Send fontSize="small" /></button>}
-        </form>
-      </section>}
-      <button type="button" ref={launcher} className="aurora-travel-chat__launcher" aria-expanded={open}
-        aria-label={t(open ? 'travelChat.close' : 'travelChat.open')} onClick={() => open ? close() : setOpen(true)}>
-        {open ? <Close /> : <ChatBubbleOutline />}
-      </button>
+            }}
+          >
+            <div className="aurora-travel-chat__top-beam" aria-hidden="true" />
+
+            <header className="aurora-travel-chat__header">
+              <div className="aurora-travel-chat__identity">
+                <span className="aurora-travel-chat__mark" aria-hidden="true">
+                  <AutoAwesome fontSize="small" />
+                </span>
+                <div className="aurora-travel-chat__title-group">
+                  <div className="aurora-travel-chat__title-row">
+                    <h2 id="aurora-chat-title">Aurora AI</h2>
+                    <span
+                      className="aurora-travel-chat__status-dot"
+                      aria-label={t('travelChat.online')}
+                    />
+                  </div>
+                  <span className="aurora-travel-chat__subtitle">
+                    {t('travelChat.subtitle')} · {t('travelChat.online')}
+                  </span>
+                </div>
+              </div>
+
+              <div className="aurora-travel-chat__header-actions">
+                <button
+                  type="button"
+                  className="aurora-travel-chat__expand-btn"
+                  title={t(expanded ? 'travelChat.collapse' : 'travelChat.expand')}
+                  aria-label={t(
+                    expanded ? 'travelChat.collapse' : 'travelChat.expand',
+                  )}
+                  onClick={() => setExpanded((v) => !v)}
+                >
+                  {expanded ? (
+                    <CloseFullscreen fontSize="small" />
+                  ) : (
+                    <OpenInFull fontSize="small" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  title={t('travelChat.reset')}
+                  aria-label={t('travelChat.reset')}
+                  disabled={busy || !messages.length}
+                  onClick={() => {
+                    setError('');
+                    setInput('');
+                    updateHistory([]);
+                  }}
+                >
+                  <RestartAlt fontSize="small" />
+                </button>
+                <button
+                  type="button"
+                  ref={dismiss}
+                  aria-label={t('travelChat.close')}
+                  onClick={close}
+                >
+                  <Close fontSize="small" />
+                </button>
+              </div>
+            </header>
+
+            <div
+              className="aurora-travel-chat__feed"
+              ref={feed}
+              role="log"
+              aria-label={t('travelChat.conversation')}
+            >
+              {!messages.length && !busy && (
+                <div className="aurora-travel-chat__welcome">
+                  <div className="aurora-travel-chat__welcome-orb" aria-hidden="true">
+                    <AutoAwesome />
+                  </div>
+                  <h3 className="aurora-travel-chat__welcome-title">
+                    {t('travelChat.welcomeTitle')}
+                  </h3>
+                  <p className="aurora-travel-chat__welcome-copy">
+                    {t('travelChat.welcome')}
+                  </p>
+                  <div className="aurora-travel-chat__prompts">
+                    {quickPrompts.map((prompt, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        className="aurora-travel-chat__prompt-chip"
+                        disabled={isLimitActive}
+                        onClick={() => void submitMessage(prompt.query, false)}
+                      >
+                        <span className="chip-icon" aria-hidden="true">
+                          {prompt.icon}
+                        </span>
+                        <span>{prompt.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {messages.map((item, index) => {
+                if (item.role === 'user') {
+                  return (
+                    <motion.div
+                      key={`u-${index}`}
+                      className="aurora-travel-chat__bubble aurora-travel-chat__bubble--user"
+                      initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.22, ease: appleEase }}
+                    >
+                      {item.text}
+                    </motion.div>
+                  );
+                }
+
+                const validCards = Array.isArray(item.cards)
+                  ? item.cards.filter(
+                      (card) =>
+                        card &&
+                        Object.prototype.hasOwnProperty.call(
+                          detailPath,
+                          card.kind,
+                        ) &&
+                        /^[a-f0-9]{24}$/i.test(card.id) &&
+                        typeof card.name === 'string',
+                    )
+                  : [];
+
+                return (
+                  <motion.div
+                    key={`a-${index}`}
+                    className="aurora-travel-chat__assistant-turn"
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.25, ease: appleEase }}
+                  >
+                    <div className="aurora-travel-chat__assistant-row">
+                      <span
+                        className="aurora-travel-chat__avatar"
+                        aria-hidden="true"
+                      >
+                        <AutoAwesome fontSize="inherit" />
+                      </span>
+                      <div className="aurora-travel-chat__assistant-text">
+                        {renderFormattedText(item.text)}
+                        {item.interrupted && <p role="status">{t('travelChat.incompleteReply')}</p>}
+                      </div>
+                    </div>
+
+                    {validCards.length > 0 && (
+                      <div
+                        className={`aurora-travel-chat__cards-rail ${
+                          validCards.length === 1 ? 'is-single' : ''
+                        }`}
+                      >
+                        {validCards.map((card) => {
+                          const price = card.nightlyPrice ?? card.price;
+                          const amount =
+                            typeof price === 'number' && Number.isFinite(price)
+                              ? new Intl.NumberFormat(locale, {
+                                  style: 'currency',
+                                  currency: 'USD',
+                                  maximumFractionDigits: 0,
+                                }).format(price)
+                              : '';
+                          const image =
+                            typeof card.image === 'string' &&
+                            /^(https?:\/\/|\/(?!\/)|uploads\/)/i.test(card.image)
+                              ? getImageUrl(
+                                  card.image.startsWith('/uploads/')
+                                    ? card.image.slice(1)
+                                    : card.image,
+                                )
+                              : '';
+                          const dateRange = [card.start, card.end]
+                            .map((date) => date && formatDate(date))
+                            .filter(Boolean)
+                            .join(' – ');
+                          const details = [
+                            card.address,
+                            card.kind === 'hotel' &&
+                              typeof card.maxGuests === 'number' &&
+                              t('travelChat.guests', { count: card.maxGuests }),
+                            card.kind === 'tour' && dateRange,
+                            card.kind === 'tour' &&
+                              Number.isFinite(card.remainingSeats) &&
+                              t('travelChat.seats', {
+                                count: card.remainingSeats,
+                              }),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ');
+
+                          return (
+                            <Link
+                              key={card.kind + card.id}
+                              className="aurora-travel-chat__card"
+                              onClick={close}
+                              href={{
+                                pathname: detailPath[card.kind],
+                                query: { id: card.id },
+                              }}
+                            >
+                              <div className="aurora-travel-chat__card-media">
+                                {image ? (
+                                  <img
+                                    src={image}
+                                    alt={card.name}
+                                    loading="lazy"
+                                    referrerPolicy="no-referrer"
+                                    onError={(event) => {
+                                      event.currentTarget.hidden = true;
+                                    }}
+                                  />
+                                ) : (
+                                  <div
+                                    className="aurora-travel-chat__card-placeholder"
+                                    aria-hidden="true"
+                                  >
+                                    <AutoAwesome />
+                                  </div>
+                                )}
+                                <span className="aurora-travel-chat__card-kind">
+                                  {kindLabel(card.kind)}
+                                  {card.testListing === true && <> · {t('travelChat.testListing')}</>}
+                                </span>
+                                {amount && (
+                                  <span className="aurora-travel-chat__card-price">
+                                    {card.kind === 'hotel'
+                                      ? t('travelChat.perNight', {
+                                          price: amount,
+                                        })
+                                      : amount}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="aurora-travel-chat__card-body">
+                                <strong className="aurora-travel-chat__card-name">
+                                  {card.name}
+                                </strong>
+                                {(card.city || card.country) && (
+                                  <span className="aurora-travel-chat__card-loc">
+                                    {[card.city, card.country]
+                                      .filter(Boolean)
+                                      .join(', ')}
+                                  </span>
+                                )}
+                                {details && (
+                                  <span className="aurora-travel-chat__card-meta">
+                                    {details}
+                                  </span>
+                                )}
+                                {card.description && (
+                                  <span className="aurora-travel-chat__card-description">
+                                    {card.description}
+                                  </span>
+                                )}
+                                <span className="aurora-travel-chat__card-link">
+                                  <span>{t('travelChat.viewDetails')}</span>
+                                  <NorthEast fontSize="inherit" />
+                                </span>
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </motion.div>
+                );
+              })}
+
+              {busy && (
+                <>
+                  <div className="aurora-travel-chat__bubble aurora-travel-chat__bubble--user">
+                    {activePrompt || input}
+                  </div>
+                  <div className="aurora-travel-chat__assistant-turn">
+                    <div className="aurora-travel-chat__assistant-row">
+                      <span
+                        className="aurora-travel-chat__avatar is-pulsing"
+                        aria-hidden="true"
+                      >
+                        <AutoAwesome fontSize="inherit" />
+                      </span>
+                      <div className="aurora-travel-chat__assistant-text">
+                        {pending ? (
+                          <div className="aurora-travel-chat__streaming">
+                            {renderFormattedText(pending)}
+                            <span
+                              className="aurora-travel-chat__cursor"
+                              aria-hidden="true"
+                            />
+                          </div>
+                        ) : (
+                          <div className="aurora-travel-chat__typing">
+                            <span className="dot" />
+                            <span className="dot" />
+                            <span className="dot" />
+                            <span className="typing-label">
+                              {t(phaseMessageKeys[phase])}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {resetAt !== null && (
+              <p role="status" className="aurora-travel-chat__notice">
+                {t('travelChat.limitReset', {
+                  time: formatDate(new Date(resetAt), {
+                    dateStyle: 'short',
+                    timeStyle: 'short',
+                  }),
+                })}
+              </p>
+            )}
+            {error && (
+              <p role="alert" className="aurora-travel-chat__notice">
+                {error}
+              </p>
+            )}
+
+            <form
+              className="aurora-travel-chat__form"
+              onSubmit={handleFormSubmit}
+            >
+              <div className="aurora-travel-chat__composer">
+                <textarea
+                  ref={textareaRef}
+                  aria-label={t('travelChat.placeholder')}
+                  placeholder={t('travelChat.placeholder')}
+                  rows={1}
+                  maxLength={2000}
+                  value={input}
+                  disabled={busy}
+                  onChange={(event) => setInput(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (
+                      event.key === 'Enter' &&
+                      !event.shiftKey &&
+                      !event.nativeEvent.isComposing &&
+                      event.keyCode !== 229
+                    ) {
+                      event.preventDefault();
+                      event.currentTarget.form?.requestSubmit();
+                    }
+                  }}
+                />
+                {busy ? (
+                  <button
+                    type="button"
+                    className="aurora-travel-chat__submit is-stop"
+                    aria-label={t('travelChat.stop')}
+                    onClick={() => activeRequest.current?.abort('user-stop')}
+                  >
+                    <StopRounded fontSize="small" />
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    className="aurora-travel-chat__submit"
+                    aria-label={t('travelChat.send')}
+                    disabled={!input.trim() || isLimitActive}
+                  >
+                    <ArrowUpward fontSize="small" />
+                  </button>
+                )}
+              </div>
+              <div className="aurora-travel-chat__composer-hint">
+                {t('travelChat.composerHint')}
+              </div>
+            </form>
+          </motion.section>
+        )}
+      </AnimatePresence>
+
+      <motion.button
+        type="button"
+        ref={launcher}
+        className={`aurora-travel-chat__launcher ${open ? 'is-open' : ''}`}
+        aria-expanded={open}
+        aria-label={t(open ? 'travelChat.close' : 'travelChat.open')}
+        onClick={() => (open ? close() : setOpen(true))}
+        whileHover={shouldReduceMotion ? undefined : { scale: 1.04, y: -3 }}
+        whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
+        transition={{ duration: 0.2, ease: appleEase }}
+      >
+        <AnimatePresence mode="wait" initial={false}>
+          {open ? (
+            <motion.span
+              key="close"
+              className="aurora-travel-chat__launcher-close"
+              initial={
+                shouldReduceMotion
+                  ? false
+                  : { rotate: -65, opacity: 0, scale: 0.6 }
+              }
+              animate={{ rotate: 0, opacity: 1, scale: 1 }}
+              exit={
+                shouldReduceMotion
+                  ? undefined
+                  : { rotate: 65, opacity: 0, scale: 0.6 }
+              }
+              transition={{ duration: 0.18, ease: appleEase }}
+            >
+              <Close />
+            </motion.span>
+          ) : (
+            <motion.span
+              key="pill"
+              className="aurora-travel-chat__launcher-pill"
+              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.92 }}
+              transition={{ duration: 0.18, ease: appleEase }}
+            >
+              <span className="launcher-orb" aria-hidden="true">
+                <AutoAwesome />
+              </span>
+              <span className="launcher-copy">
+                <span className="launcher-title-row">
+                  <strong>Aurora AI</strong>
+                  <span className="launcher-live-dot" aria-hidden="true" />
+                </span>
+                <span className="launcher-sub">
+                  {t('travelChat.launcherTag')}
+                </span>
+              </span>
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </motion.button>
     </div>
   );
 }

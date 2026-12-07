@@ -89,6 +89,10 @@ const TravelPartners = ({
   const isMobile = device === "mobile";
   const topPartners = [...hotelAgents.slice(0, 2), ...tourAgents.slice(0, 2)];
 
+  if (!loading && !error && isMobile && topPartners.length === 0) {
+    return null;
+  }
+
   return (
     <section className="travel-partners-section">
       <div className="section-container">
@@ -99,6 +103,69 @@ const TravelPartners = ({
           <p className="partners-empty-state">
             {t("home.partners.unavailable")}
           </p>
+        ) : null}
+
+        {!loading && !error && isMobile && topPartners.length > 0 ? (
+          <div>
+            <RevealOnScroll distance={14}>
+              <div className="partners-header">
+                <span className="section-tag">
+                  {t("home.partners.eyebrow")}
+                </span>
+                <h2 className="section-title">{t("home.partners.title")}</h2>
+                <p className="section-subtitle">
+                  {t("home.partners.description")}
+                </p>
+              </div>
+            </RevealOnScroll>
+
+            <div className="partners-mobile-list">
+              {topPartners.map((agent) => {
+                const member = agent.memberData;
+                const name =
+                  agent.companyName ||
+                  member?.memberFullName ||
+                  member?.memberNick;
+                return (
+                  <Link
+                    key={agent._id}
+                    href={`/member?memberId=${agent.memberId}`}
+                    className="partner-mobile-card"
+                  >
+                    <div className="partner-mobile-left">
+                      <img
+                        className="partner-avatar"
+                        src={getImageUrl(
+                          member?.memberImage,
+                          DEFAULT_USER_AVATAR,
+                        )}
+                        alt={name}
+                      />
+                      <div className="partner-identity">
+                        <div className="name-wrapper">
+                          <span className="partner-name">{name}</span>
+                          <span
+                            className="material-symbols-outlined verified-check"
+                            aria-hidden="true"
+                          >
+                            verified
+                          </span>
+                        </div>
+                        <span className="partner-handle">
+                          {agent.agentType === "HOTEL"
+                            ? t("home.partners.hotelPartner")
+                            : t("home.partners.tourPartner")}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="approved-pill">
+                      {t("home.partners.approved")}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
         ) : null}
 
         {!loading && !error && !isMobile ? (

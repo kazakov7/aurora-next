@@ -1,0 +1,967 @@
+/* ==========================================================================
+   FIGMA-INSPIRED FULL-BLEED EXPANDING DESTINATION SLIDER HERO
+   + COMPACT GLASS NAVBAR & SEARCH BAR
+   ========================================================================== */
+
+#pc-wrap,
+#mobile-wrap {
+  .hero-section.hero-figma-slider {
+    position: relative;
+    width: 100%;
+    min-height: 100vh;
+    margin-top: -64px;
+    background: #08131f !important;
+    background-image: none !important;
+    overflow: hidden;
+    display: flex;
+    align-items: stretch;
+
+    &::before {
+      display: none;
+    }
+
+    /* Full-bleed dynamic background stage */
+    .hero-bg-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: #08131f;
+
+      .hero-bg-slide {
+        position: absolute;
+        inset: 0;
+        will-change: transform, opacity;
+      }
+
+      .hero-bg-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        image-rendering: -webkit-optimize-contrast;
+        filter: contrast(1.04) saturate(1.06);
+      }
+
+      /* Subtle top contrast fade for crisp navbar legibility without muddying the sky */
+      .hero-bg-top-gradient {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 104px;
+        background: linear-gradient(
+          180deg,
+          rgba(8, 18, 30, 0.56) 0%,
+          rgba(8, 18, 30, 0.2) 55%,
+          rgba(8, 18, 30, 0) 100%
+        );
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      /* Stronger left-side directional + radial shadow for crisp text legibility while keeping the right side bright */
+      .hero-bg-scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        background: radial-gradient(
+            ellipse 54% 64% at 20% 45%,
+            rgba(3, 9, 18, 0.62) 0%,
+            rgba(3, 9, 18, 0.34) 45%,
+            rgba(3, 9, 18, 0) 76%
+          ),
+          linear-gradient(
+            94deg,
+            rgba(3, 9, 18, 0.8) 0%,
+            rgba(3, 9, 18, 0.56) 26%,
+            rgba(3, 9, 18, 0.18) 48%,
+            rgba(3, 9, 18, 0) 66%
+          ),
+          linear-gradient(
+            180deg,
+            rgba(3, 9, 18, 0) 68%,
+            rgba(3, 9, 18, 0.48) 100%
+          );
+      }
+    }
+
+    .hero-banner {
+      position: relative;
+      z-index: 4;
+      width: 100%;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 104px 0 30px;
+      box-sizing: border-box;
+
+      .hero-content-container {
+        width: 100%;
+        max-width: 1360px;
+        margin: auto auto 0;
+        padding: 0 32px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+
+        /* MAIN SPLIT: LEFT COPY (HIGHER) + RIGHT ROTATING CARD DECK */
+        .hero-slider-grid {
+          display: flex;
+          flex-direction: row;
+          align-items: flex-start;
+          justify-content: space-between;
+          gap: 36px;
+          width: 100%;
+
+          .hero-slider-copy {
+            flex: 0 1 470px;
+            max-width: 470px;
+            padding-top: 18px;
+            padding-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+
+            .hero-slide-meta-pill {
+              display: inline-flex;
+              align-items: center;
+              gap: 8px;
+              padding: 5px 13px;
+              margin-bottom: 12px;
+              border-radius: 999px;
+              background: rgba(8, 20, 34, 0.42);
+              backdrop-filter: blur(14px);
+              -webkit-backdrop-filter: blur(14px);
+              border: 1px solid rgba(255, 255, 255, 0.26);
+              color: #ffffff;
+              font-size: 11px;
+              font-weight: 600;
+              letter-spacing: 0.06em;
+              text-transform: uppercase;
+
+              .pill-dot {
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                background: #ffbc00;
+                box-shadow: 0 0 10px rgba(255, 188, 0, 0.85);
+              }
+
+              .pill-sep {
+                opacity: 0.55;
+              }
+
+              .pill-counter {
+                font-variant-numeric: tabular-nums;
+                opacity: 0.9;
+              }
+            }
+
+            .hero-animated-copy {
+              display: flex;
+              flex-direction: column;
+              align-items: flex-start;
+              width: 100%;
+            }
+
+            .hero-figma-title {
+              margin: 0 0 10px;
+              font-family: "Playfair Display", "Plus Jakarta Sans", Georgia, serif;
+              font-size: clamp(34px, 3.6vw, 50px);
+              line-height: 1.08;
+              font-weight: 700;
+              letter-spacing: -0.02em;
+              color: #ffffff;
+              text-shadow: 0 4px 20px rgba(0, 0, 0, 0.65),
+                0 2px 6px rgba(0, 0, 0, 0.5);
+            }
+
+            .hero-figma-desc {
+              margin: 0 0 18px;
+              font-size: 14.5px;
+              line-height: 1.56;
+              color: rgba(255, 255, 255, 0.94);
+              max-width: 430px;
+              text-shadow: 0 2px 14px rgba(0, 0, 0, 0.72),
+                0 1px 4px rgba(0, 0, 0, 0.55);
+              display: -webkit-box;
+              -webkit-box-orient: vertical;
+              -webkit-line-clamp: 3;
+              overflow: hidden;
+            }
+
+            .hero-cta-row {
+              display: flex;
+              align-items: center;
+              flex-wrap: wrap;
+              gap: 18px;
+
+              .hero-figma-cta {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 12px 26px;
+                border-radius: 8px;
+                background: rgba(255, 188, 0, 0.95);
+                color: #0f172a;
+                font-size: 14px;
+                font-weight: 700;
+                letter-spacing: 0.01em;
+                text-decoration: none;
+                box-shadow: 0 12px 28px -6px rgba(255, 188, 0, 0.45);
+                transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                  background-color 0.2s ease,
+                  box-shadow 0.22s ease;
+
+                .cta-icon {
+                  font-size: 18px;
+                  transition: transform 0.22s ease;
+                }
+
+                &:hover {
+                  background: #ffca2c;
+                  transform: translateY(-2px);
+                  box-shadow: 0 16px 34px -6px rgba(255, 188, 0, 0.58);
+
+                  .cta-icon {
+                    transform: translateX(3px);
+                  }
+                }
+              }
+
+              .hero-slide-counts {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 7px 14px;
+                border-radius: 999px;
+                background: rgba(8, 19, 31, 0.45);
+                backdrop-filter: blur(10px);
+                -webkit-backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 255, 255, 0.18);
+                color: rgba(255, 255, 255, 0.9);
+                font-size: 12.5px;
+                font-weight: 500;
+
+                .count-dot {
+                  width: 3.5px;
+                  height: 3.5px;
+                  border-radius: 50%;
+                  background: #ffbc00;
+                }
+              }
+            }
+          }
+
+          /* RIGHT COLUMN — FIGMA VERTICAL DESTINATION CARD DECK */
+          .hero-deck-column {
+            flex: 1 1 680px;
+            min-width: 0;
+            margin-top: 56px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 14px;
+            overflow: visible;
+
+            .hero-deck-controls {
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              z-index: 6;
+
+              .hero-deck-arrow {
+                width: 42px;
+                height: 42px;
+                border-radius: 50%;
+                border: 1px solid rgba(255, 255, 255, 0.35);
+                background: rgba(255, 255, 255, 0.22);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                color: #ffffff;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+
+                svg {
+                  font-size: 24px;
+                }
+
+                &:hover {
+                  background: rgba(255, 255, 255, 0.92);
+                  color: #0f172a;
+                  transform: scale(1.06);
+                }
+
+                &:active {
+                  transform: scale(0.94);
+                }
+              }
+            }
+
+            .hero-deck-track {
+              display: flex;
+              align-items: flex-start;
+              gap: 18px;
+              width: 100%;
+              justify-content: flex-start;
+              padding-bottom: 18px;
+              margin-right: -120px;
+
+              .hero-deck-card {
+                position: relative;
+                flex: 0 0 218px;
+                width: 218px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 10px;
+                border: none;
+                background: transparent;
+                padding: 0;
+                cursor: pointer;
+                text-align: center;
+                outline: none;
+
+                &:focus-visible .deck-card-frame {
+                  outline: 2px solid #ffbc00;
+                  outline-offset: 3px;
+                }
+
+                .deck-card-frame {
+                  position: relative;
+                  width: 100%;
+                  height: 286px;
+                  border-radius: 16px;
+                  overflow: hidden;
+                  background: #0f1e2e;
+                  border: 1.5px solid rgba(255, 255, 255, 0.22);
+                  box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.45);
+                  transition: box-shadow 0.32s ease, border-color 0.32s ease;
+
+                  .deck-card-img {
+                    width: 100%;
+                    height: 100%;
+                    object-fit: cover;
+                    display: block;
+                    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+                  }
+
+                  .deck-card-overlay {
+                    position: absolute;
+                    inset: 0;
+                    background: linear-gradient(
+                      180deg,
+                      rgba(0, 0, 0, 0.18) 0%,
+                      rgba(0, 0, 0, 0) 45%,
+                      rgba(0, 0, 0, 0.48) 100%
+                    );
+                  }
+
+                  .deck-card-country {
+                    position: absolute;
+                    top: 10px;
+                    left: 10px;
+                    padding: 4px 9px;
+                    border-radius: 999px;
+                    background: rgba(6, 16, 28, 0.56);
+                    backdrop-filter: blur(8px);
+                    -webkit-backdrop-filter: blur(8px);
+                    border: 1px solid rgba(255, 255, 255, 0.2);
+                    color: #ffffff;
+                    font-size: 10.5px;
+                    font-weight: 600;
+                    letter-spacing: 0.03em;
+                  }
+                }
+
+                .deck-card-caption {
+                  font-size: 13.5px;
+                  font-weight: 600;
+                  color: rgba(255, 255, 255, 0.72);
+                  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+                  transition: color 0.25s ease, opacity 0.25s ease;
+                  white-space: nowrap;
+                  max-width: 100%;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
+                }
+
+                &:hover .deck-card-frame .deck-card-img {
+                  transform: scale(1.06);
+                }
+
+                &:hover .deck-card-caption {
+                  color: #ffffff;
+                }
+
+                /* Active front card (Figma Rectangle 79/81 signature offset & glow) */
+                &.is-active {
+                  flex: 0 0 232px;
+                  width: 232px;
+                  transform: translateY(14px);
+
+                  .deck-card-frame {
+                    height: 300px;
+                    border-color: rgba(255, 255, 255, 0.72);
+                    box-shadow: 0 0 0 5px rgba(40, 141, 157, 0.34),
+                      0 24px 52px -8px rgba(0, 0, 0, 0.58);
+                  }
+
+                  .deck-card-caption {
+                    color: #ffffff;
+                    font-size: 14.5px;
+                    font-weight: 700;
+                    text-shadow: 0 2px 10px rgba(40, 141, 157, 0.75);
+                  }
+                }
+
+                &.slot-3 {
+                  opacity: 0.78;
+                }
+              }
+            }
+          }
+        }
+
+        /* PROMINENT GLASS SEARCH FILTER DOCK (desktop PC only; #mobile-wrap owns its compact touch search in scss/mobile/homepage.scss) */
+        .search-filter-container.hero-compact-search {
+          border-radius: 9999px;
+          background: rgba(8, 20, 34, 0.48);
+          backdrop-filter: blur(22px) saturate(165%);
+          -webkit-backdrop-filter: blur(22px) saturate(165%);
+          border: 1px solid rgba(255, 255, 255, 0.28);
+          box-shadow: 0 22px 52px rgba(0, 0, 0, 0.32),
+            inset 0 1px 0 rgba(255, 255, 255, 0.28);
+        }
+      }
+    }
+
+    /* TABLET & SMALL LAPTOP */
+    @media (max-width: 1180px) {
+      .hero-banner .hero-content-container {
+        padding: 0 24px;
+
+        .hero-slider-grid {
+          gap: 28px;
+
+          .hero-slider-copy {
+            flex: 0 1 430px;
+          }
+
+          .hero-deck-column .hero-deck-track {
+            margin-right: -40px;
+
+            .hero-deck-card {
+              flex: 0 0 185px;
+              width: 185px;
+
+              .deck-card-frame {
+                height: 245px;
+              }
+
+              &.is-active {
+                flex: 0 0 198px;
+                width: 198px;
+
+                .deck-card-frame {
+                  height: 260px;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    /* MOBILE & NARROW TABLET */
+    @media (max-width: 900px) {
+      min-height: auto;
+
+      .hero-banner {
+        min-height: auto;
+        padding: 88px 0 28px;
+
+        .hero-content-container {
+          padding: 0 16px;
+          gap: 20px;
+
+          .hero-slider-grid {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 20px;
+
+            .hero-slider-copy {
+              flex: none;
+              max-width: 100%;
+              padding-bottom: 0;
+
+              .hero-figma-title {
+                font-size: 38px;
+              }
+
+              .hero-figma-desc {
+                font-size: 14px;
+                margin-bottom: 18px;
+              }
+            }
+
+            .hero-deck-column {
+              flex: none;
+              align-items: stretch;
+              gap: 10px;
+
+              .hero-deck-controls {
+                justify-content: flex-end;
+
+                .hero-deck-arrow {
+                  width: 36px;
+                  height: 36px;
+                }
+              }
+
+              .hero-deck-track {
+                margin-right: 0;
+                overflow-x: auto;
+                padding-bottom: 8px;
+                gap: 12px;
+                scrollbar-width: none;
+
+                &::-webkit-scrollbar {
+                  display: none;
+                }
+
+                .hero-deck-card,
+                .hero-deck-card.is-active {
+                  flex: 0 0 132px;
+                  width: 132px;
+                  transform: none;
+
+                  .deck-card-frame {
+                    height: 168px;
+                    border-radius: 13px;
+                  }
+
+                  .deck-card-caption {
+                    font-size: 12px;
+                  }
+                }
+              }
+            }
+          }
+
+          .search-filter-container.hero-compact-search {
+            width: 100%;
+            max-width: 100%;
+            margin: 0 auto !important;
+            border-radius: 20px;
+            padding: 10px !important;
+
+            .filter-bar {
+              flex-direction: column;
+              align-items: stretch;
+              gap: 6px;
+
+              .search-submit-btn {
+                width: 100% !important;
+                height: 44px !important;
+                border-radius: 12px !important;
+                margin-right: 0 !important;
+                gap: 8px;
+
+                .search-btn-text {
+                  display: inline !important;
+                  font-size: 13.5px;
+                  font-weight: 600;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/* Desktop PC Search Bar sizing (strictly #pc-wrap so #mobile-wrap touch grid is never overridden) */
+#pc-wrap .hero-section.hero-figma-slider .hero-banner .hero-content-container .search-filter-container.hero-compact-search {
+  width: calc(100% - 216px);
+  max-width: 1060px;
+  margin: 6px auto 0 0 !important;
+  padding: 8px 10px !important;
+
+  .filter-bar {
+    gap: 4px;
+
+    .filter-item {
+      padding: 11px 20px !important;
+      gap: 12px !important;
+
+      .item-icon {
+        font-size: 22px !important;
+      }
+
+      .item-text {
+        .label {
+          font-size: 11px !important;
+          margin-bottom: 2px !important;
+          opacity: 0.85;
+        }
+
+        .value {
+          font-size: 14.5px !important;
+        }
+
+        .date-inputs {
+          .date-input {
+            font-size: 13.5px !important;
+            width: 112px !important;
+          }
+
+          .date-separator {
+            font-size: 13.5px !important;
+          }
+        }
+      }
+    }
+
+    .search-submit-btn {
+      width: 52px !important;
+      height: 52px !important;
+      margin-right: 4px !important;
+      background: linear-gradient(135deg, #006194, #0284c7) !important;
+      box-shadow: 0 8px 22px rgba(2, 132, 199, 0.48) !important;
+
+      svg {
+        font-size: 23px !important;
+      }
+    }
+  }
+
+  @media (max-width: 900px) {
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto !important;
+    border-radius: 20px;
+    padding: 10px !important;
+
+    .filter-bar {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+
+      .search-submit-btn {
+        width: 100% !important;
+        height: 44px !important;
+        border-radius: 12px !important;
+        margin-right: 0 !important;
+        gap: 8px;
+
+        .search-btn-text {
+          display: inline !important;
+          font-size: 13.5px;
+          font-weight: 600;
+        }
+      }
+    }
+  }
+}
+
+/* Floating Frosted-Glass Desktop Navbar (15px from top, matches bottom Search Glass Bar) */
+#pc-wrap {
+  .header-navbar {
+    top: 15px !important;
+    height: 58px !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    pointer-events: none;
+
+    .header-container {
+      pointer-events: auto;
+      max-width: 1300px;
+      width: calc(100% - 48px);
+      height: 58px;
+      padding: 0 18px;
+      gap: 10px;
+      border-radius: 9999px;
+      box-sizing: border-box;
+      transition: background-color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.35s ease,
+        box-shadow 0.35s ease;
+
+      .nav-left {
+        flex: 1 1 auto;
+        min-width: 0;
+        gap: 12px;
+
+        .nav-menu {
+          gap: 1px;
+          min-width: 0;
+          overflow: visible;
+
+          .nav-item {
+            font-size: 12.5px;
+            padding: 6px 9px;
+            flex-shrink: 0;
+          }
+        }
+      }
+
+      .nav-right {
+        gap: 7px;
+        flex-shrink: 0;
+
+        .nav-search {
+          width: 128px;
+
+          &:focus-within {
+            width: 170px;
+          }
+
+          .search-input-wrapper .search-input {
+            height: 34px;
+            font-size: 12px;
+          }
+        }
+
+        .icon-btn {
+          width: 34px;
+          height: 34px;
+        }
+
+        .lang-currency.language-switcher {
+          height: 34px;
+          padding: 0 9px 0 6px;
+        }
+      }
+    }
+
+    /* Glass Capsule over Hero */
+    &.transparent-mode {
+      .header-container {
+        background: rgba(8, 20, 34, 0.48);
+        backdrop-filter: blur(22px) saturate(165%);
+        -webkit-backdrop-filter: blur(22px) saturate(165%);
+        border: 1px solid rgba(255, 255, 255, 0.26);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28),
+          inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      }
+
+      .nav-left .nav-menu .nav-item {
+        color: rgba(255, 255, 255, 0.94);
+        text-shadow: none;
+
+        &:hover {
+          color: #ffffff;
+          background: rgba(255, 255, 255, 0.14);
+        }
+
+        &.active {
+          color: #ffffff;
+          background: rgba(255, 255, 255, 0.2);
+          border: 1px solid rgba(255, 255, 255, 0.34);
+          box-shadow: none;
+        }
+      }
+    }
+
+    /* Bright Frosted Glass Capsule when scrolled or on inner pages */
+    &.solid-mode,
+    &.scrolled {
+      .header-container {
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(22px) saturate(180%);
+        -webkit-backdrop-filter: blur(22px) saturate(180%);
+        border: 1px solid rgba(15, 23, 42, 0.09);
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1),
+          inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      }
+    }
+  }
+}
+
+/* ==========================================================================
+   HERO LAYOUT V2 (desktop): copy & larger thumbnails centered vertically,
+   soft dark shadow behind text, bright photo, search pinned at bottom.
+   ========================================================================== */
+@media (min-width: 901px) {
+  #pc-wrap .hero-section.hero-figma-slider {
+    /* photo stays bright: only a light bottom fade, no heavy overlay */
+    .hero-bg-stage .hero-bg-scrim {
+      background: linear-gradient(
+        180deg,
+        rgba(3, 9, 18, 0) 70%,
+        rgba(3, 9, 18, 0.42) 100%
+      );
+    }
+
+    .hero-banner {
+      padding-bottom: 64px;
+
+      .hero-content-container {
+        position: static;
+        margin: auto auto 0;
+        width: min(1300px, calc(100% - 48px));
+        max-width: 1300px;
+        padding: 0;
+        align-items: flex-start;
+
+        .hero-slider-grid {
+          position: absolute;
+          top: 46%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          width: min(1300px, calc(100% - 48px));
+          padding: 0;
+          box-sizing: border-box;
+          display: flex;
+          flex-direction: row;
+          align-items: center;
+          justify-content: space-between;
+          gap: 32px;
+          pointer-events: none;
+
+          .hero-slider-copy {
+            position: relative;
+            flex: 0 1 510px;
+            max-width: 510px;
+            padding: 0;
+            pointer-events: auto;
+
+            /* tight, seamless soft shadow hugging just beyond the text block */
+            &::before {
+              content: "";
+              position: absolute;
+              z-index: -1;
+              inset: -22px -28px -22px -26px;
+              border-radius: 36px;
+              background: rgba(2, 8, 16, 0.52);
+              filter: blur(28px);
+              pointer-events: none;
+            }
+
+            .hero-figma-title {
+              font-size: clamp(38px, 4vw, 56px);
+              text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8),
+                0 2px 6px rgba(0, 0, 0, 0.65);
+            }
+
+            .hero-figma-desc {
+              max-width: 440px;
+              text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85),
+                0 1px 5px rgba(0, 0, 0, 0.7);
+            }
+          }
+
+          .hero-deck-column {
+            position: relative;
+            top: auto;
+            right: auto;
+            width: auto;
+            flex: 0 0 auto;
+            margin: 0;
+            align-items: center;
+            gap: 12px;
+            pointer-events: auto;
+
+            .hero-deck-controls {
+              gap: 10px;
+
+              .hero-deck-arrow {
+                width: 38px;
+                height: 38px;
+
+                svg {
+                  font-size: 22px;
+                }
+              }
+            }
+
+            .hero-deck-track {
+              flex-direction: column;
+              align-items: center;
+              gap: 12px;
+              width: auto;
+              margin-right: 0;
+              padding-bottom: 0;
+
+              .hero-deck-card,
+              .hero-deck-card.is-active {
+                flex: 0 0 auto;
+                width: 148px;
+                transform: none;
+
+                .deck-card-frame {
+                  height: 96px;
+                  border-radius: 14px;
+                  border: 1.5px solid rgba(255, 255, 255, 0.52);
+                  box-shadow: 0 10px 26px -6px rgba(0, 0, 0, 0.52);
+                }
+
+                .deck-card-caption,
+                .deck-card-country {
+                  display: none;
+                }
+              }
+
+              .hero-deck-card.slot-3 {
+                opacity: 1;
+              }
+
+              .hero-deck-card.is-active .deck-card-frame {
+                border-color: #ffbc00;
+                box-shadow: 0 0 0 3px rgba(255, 188, 0, 0.36),
+                  0 12px 28px -6px rgba(0, 0, 0, 0.58);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  #pc-wrap .header-navbar .header-container {
+    padding: 0 18px;
+    gap: 12px;
+
+    .nav-left {
+      gap: 14px;
+
+      .nav-menu {
+        gap: 3px;
+
+        .nav-item {
+          font-size: 13.5px;
+          padding: 7px 11px;
+          letter-spacing: -0.01em;
+        }
+      }
+    }
+
+    .nav-right {
+      gap: 8px;
+
+      .nav-search {
+        width: 132px;
+
+        &:focus-within {
+          width: 176px;
+        }
+
+        .search-input-wrapper .search-input {
+          font-size: 12.5px;
+        }
+      }
+    }
+  }
+}

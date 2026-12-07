@@ -131,7 +131,7 @@ button {
           flex-wrap: nowrap;
 
           .nav-item {
-            font-size: 13.5px;
+            font-size: 16px;
             font-weight: 500;
             color: #334155;
             padding: 7px 14px;
@@ -221,7 +221,8 @@ button {
               &:focus {
                 background: #ffffff;
                 border-color: $primary;
-                box-shadow: 0 0 0 3px rgba(0, 97, 148, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
+                box-shadow: 0 0 0 3px rgba(0, 97, 148, 0.12),
+                  0 2px 8px rgba(0, 0, 0, 0.06);
               }
             }
           }
@@ -420,7 +421,8 @@ button {
 
       .logo-link {
         img {
-          filter: brightness(0) invert(1) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
+          filter: brightness(0) invert(1)
+            drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
         }
       }
 
@@ -720,3 +722,4 @@ button {
   }
 }
 
+@import "./homepage/hero-slider.scss";

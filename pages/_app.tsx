@@ -27,7 +27,7 @@ export default function App({ Component, pageProps }: AppProps) {
           <CssBaseline />
 
           <Component {...pageProps} />
-          {process.env.NEXT_PUBLIC_AURORA_AI_ENABLED === "true" && <TravelChat />}
+          {process.env.NEXT_PUBLIC_AURORA_AI_ENABLED !== "false" && <TravelChat />}
         </ThemeProvider>
       </ApolloProvider>
     </I18nProvider>

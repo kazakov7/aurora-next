@@ -1,4 +1,22 @@
 {
+  "travelChat": {
+    "perNight": "{{price}} / kecha",
+    "guests": "{{count}} kishigacha",
+    "seats": "{{count}} ta bo‘sh joy",
+    "viewDetails": "Aurora’da ko‘rish",
+    "open": "Aurora AI’ni ochish",
+    "close": "Aurora AI’ni yopish",
+    "reset": "Yangi suhbat",
+    "conversation": "Suhbat",
+    "welcome": "Salom! Sayohatingizni rejalashga yoki Aurora’dan mehmonxona, tur va yo‘nalish topishga yordam beraman.",
+    "waiting": "Javob tayyorlanmoqda…",
+    "placeholder": "Aurora AI’dan so‘rang",
+    "send": "Xabar yuborish",
+    "stop": "Javobni to‘xtatish",
+    "unavailable": "Aurora AI javob bera olmadi. Qayta urinib ko‘ring.",
+    "limitReset": "Chat limiti tugadi. {{time}} da qayta urinib ko‘ring.",
+    "storageError": "Suhbat bu qurilmada saqlanmadi."
+  },
   "navigation": {
     "home": "Bosh sahifa",
     "hotels": "Mehmonxonalar",

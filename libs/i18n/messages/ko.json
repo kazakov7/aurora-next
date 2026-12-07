@@ -1,4 +1,22 @@
 {
+  "travelChat": {
+    "perNight": "1박 {{price}}",
+    "guests": "최대 {{count}}명",
+    "seats": "잔여 {{count}}석",
+    "viewDetails": "Aurora에서 보기",
+    "open": "Aurora AI 열기",
+    "close": "Aurora AI 닫기",
+    "reset": "새 채팅",
+    "conversation": "대화",
+    "welcome": "안녕하세요! 여행 계획을 세우거나 Aurora에서 호텔, 투어, 여행지를 찾도록 도와드릴게요.",
+    "waiting": "답변을 준비하고 있어요…",
+    "placeholder": "Aurora AI에게 질문하기",
+    "send": "메시지 보내기",
+    "stop": "답변 중지",
+    "unavailable": "Aurora AI가 답변하지 못했습니다. 다시 시도해 주세요.",
+    "limitReset": "채팅 한도에 도달했습니다. {{time}}에 다시 시도해 주세요.",
+    "storageError": "이 기기에 채팅을 저장하지 못했습니다."
+  },
   "navigation": {
     "home": "홈",
     "hotels": "호텔",

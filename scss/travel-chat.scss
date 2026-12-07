@@ -1,0 +1,131 @@
+.aurora-travel-chat {
+  --chat-accent: #075982;
+  --chat-edge: 24px;
+  --chat-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  position: fixed;
+  right: var(--chat-edge);
+  bottom: calc(var(--chat-bottom) + var(--chat-keyboard, 0px));
+  z-index: 1050;
+  color: #142c3e;
+
+  button { cursor: pointer; }
+  button:disabled { cursor: default; opacity: .45; }
+  button:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid #138bc1; outline-offset: 2px; }
+
+  &__launcher {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    margin-left: auto;
+    border: 1px solid #73b6d7;
+    border-radius: 18px;
+    color: #fff;
+    background: var(--chat-accent);
+    box-shadow: 0 9px 24px #153c5752;
+  }
+
+  &__panel {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    right: 0;
+    bottom: 70px;
+    width: min(390px, calc(100vw - 2 * var(--chat-edge)));
+    height: min(565px, calc(100dvh - var(--chat-bottom) - 82px));
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #d6e5ee;
+    border-radius: 20px;
+    box-shadow: 0 16px 56px #102c4642;
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 0 0 auto;
+    padding: 13px 14px;
+    border-bottom: 1px solid #dceaf1;
+    background: #f2f9fc;
+
+    h2 { margin: 0; flex: 1; font-size: 1.02rem; font-weight: 700; }
+    button { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 9px; background: transparent; color: var(--chat-accent); }
+    button:hover:enabled { background: #dceef7; }
+  }
+
+  &__mark { display: grid; place-items: center; width: 34px; height: 34px; color: #fff; background: var(--chat-accent); border-radius: 10px; }
+  &__feed { display: flex; flex-direction: column; align-items: flex-start; gap: 11px; padding: 15px; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+
+  &__bubble {
+    max-width: 93%;
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 4px 14px 14px 14px;
+    background: #f0f6fa;
+    font-size: .91rem;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  &__bubble--user { align-self: flex-end; border-radius: 14px 4px 14px 14px; background: var(--chat-accent); color: #fff; }
+
+  &__card {
+    display: block;
+    margin-top: 9px;
+    overflow: hidden;
+    border: 1px solid #c9e1ed;
+    border-radius: 11px;
+    background: #fff;
+    color: var(--chat-accent);
+    text-decoration: none;
+    white-space: normal;
+
+    &:hover { border-color: var(--chat-accent); }
+    img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 2.3;
+      object-fit: cover;
+      background: #e1edf4;
+      &[hidden] { display: none; }
+    }
+  }
+
+  &__card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 9px 11px;
+    span { color: #425d6d; font-size: .8rem; }
+    .aurora-travel-chat__card-link { color: var(--chat-accent); font-weight: 600; }
+  }
+
+  &__card-description {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+
+  &__error { margin: 0 12px 8px; color: #a52422; font-size: .83rem; }
+
+  &__form {
+    display: flex;
+    align-items: end;
+    gap: 8px;
+    padding: 10px 12px;
+    border-top: 1px solid #dceaf1;
+    textarea { flex: 1; min-width: 0; padding: 8px; border: 1px solid #bfd4e1; border-radius: 10px; resize: none; color: inherit; font: inherit; font-size: 16px; }
+    button { display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 11px; background: var(--chat-accent); color: #fff; }
+  }
+
+  @media (max-width: 767px) {
+    --chat-edge: 12px;
+    --chat-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    &[data-keyboard="true"] { --chat-bottom: 10px; }
+    &__launcher { width: 50px; height: 50px; border-radius: 15px; }
+    &__panel { bottom: 60px; height: min(515px, calc(var(--chat-visual-height, 100dvh) - var(--chat-bottom) - 69px)); }
+  }
+}

@@ -1,4 +1,22 @@
 {
+  "travelChat": {
+    "perNight": "{{price}} / night",
+    "guests": "Up to {{count}} guests",
+    "seats": "{{count}} seats available",
+    "viewDetails": "View on Aurora",
+    "open": "Open Aurora AI",
+    "close": "Close Aurora AI",
+    "reset": "New chat",
+    "conversation": "Conversation",
+    "welcome": "Hi! I can help plan your trip or find hotels, tours and destinations on Aurora.",
+    "waiting": "Preparing a reply…",
+    "placeholder": "Ask Aurora AI",
+    "send": "Send message",
+    "stop": "Stop reply",
+    "unavailable": "Aurora AI could not reply. Please try again.",
+    "limitReset": "Chat limit reached. Try again at {{time}}.",
+    "storageError": "Chat could not be saved on this device."
+  },
   "navigation": {
     "home": "Home",
     "hotels": "Hotels",

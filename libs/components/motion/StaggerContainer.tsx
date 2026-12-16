@@ -1,6 +1,6 @@
 import React from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { appleEase, durations } from "../../motion/transitions";
+import { durations } from "../../motion/transitions";
 
 interface StaggerContainerProps {
   children: React.ReactNode;
@@ -23,11 +23,11 @@ export const StaggerContainer = ({
 
   return (
     <motion.div
-      initial="hidden"
+      initial={shouldReduceMotion ? false : "hidden"}
       whileInView="visible"
       viewport={{ once, margin: "-40px" }}
       variants={{
-        hidden: { opacity: 0 },
+        hidden: { opacity: shouldReduceMotion ? 1 : 0 },
         visible: {
           opacity: 1,
           transition: {

@@ -488,6 +488,7 @@
       "guestOptionPlural": "{{count}}명 이상",
       "checkIn": "체크인 날짜",
       "checkOut": "체크아웃 날짜",
+      "invalidStayDates": "체크인과 체크아웃 날짜를 모두 선택하세요. 체크아웃은 체크인 이후여야 합니다.",
       "searchStays": "숙소 검색",
       "searchExperiences": "여행 경험 검색",
       "guests_one": "여행자 {{count}}명",

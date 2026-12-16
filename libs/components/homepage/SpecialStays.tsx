@@ -11,8 +11,10 @@ import { getImageUrl } from '../../config';
 import { sweetMixinErrorAlert } from '../../sweetAlert';
 import LikeButton from '../common/LikeButton';
 import { useI18n } from '../../i18n';
+import { motion, useReducedMotion } from 'framer-motion';
 import { RevealOnScroll } from '../motion/RevealOnScroll';
 import { HoverLift } from '../motion/HoverLift';
+import { HOME_EASE, useHomeInView } from '../../motion/homeChoreography';
 import LoadingSpinner from '../common/LoadingSpinner';
 
 interface SpecialStaysProps {
@@ -25,6 +27,10 @@ const formatUsd = (price: number | undefined, fallback: string) => (typeof price
 
 const SpecialStays = ({ properties, loading, error }: SpecialStaysProps) => {
 	const { t, tError } = useI18n();
+	const shouldReduceMotion = useReducedMotion();
+	const { ref: carouselWrapRef, inView: carouselInView } = useHomeInView<HTMLDivElement>({
+		disabled: Boolean(shouldReduceMotion),
+	});
 	const user = useReactiveVar(userVar);
 	const [favoriteOverrides, setFavoriteOverrides] = useState<Record<string, boolean>>({});
 	const [updatingFavoriteIds, setUpdatingFavoriteIds] = useState<Record<string, boolean>>({});
@@ -32,7 +38,7 @@ const SpecialStays = ({ properties, loading, error }: SpecialStaysProps) => {
 	const [navigationState, setNavigationState] = useState({ isBeginning: true, isEnd: false });
 
 	/** APOLLO REQUESTS **/
-	const [likeTargetProperty] = useMutation(LIKE_TARGET_PROPERTY);
+	const [likeTargetProperty] = useMutation<{ likeTargetProperty: { _id: string } }>(LIKE_TARGET_PROPERTY);
 
 	/** HANDLERS **/
 	const updateNavigationState = (swiper: SwiperInstance) => {
@@ -58,7 +64,8 @@ const SpecialStays = ({ properties, loading, error }: SpecialStaysProps) => {
 			if (!user?._id) throw new Error(t(Message.NOT_AUTHENTICATED));
 			setFavoriteOverrides((current) => ({ ...current, [propertyId]: !wasLiked }));
 			setUpdatingFavoriteIds((current) => ({ ...current, [propertyId]: true }));
-			await likeTargetProperty({ variables: { propertyId } });
+			const { data } = await likeTargetProperty({ variables: { propertyId } });
+			if (data?.likeTargetProperty?._id !== propertyId) throw new Error(t('home.stays.favoriteUpdateFailed'));
 		} catch (err: unknown) {
 			setFavoriteOverrides((current) => ({ ...current, [propertyId]: wasLiked }));
 			const errorMessage = tError(err, 'home.stays.favoriteUpdateFailed');
@@ -72,7 +79,7 @@ const SpecialStays = ({ properties, loading, error }: SpecialStaysProps) => {
 	return (
 		<section className="special-stays-section">
 			<div className="section-container">
-				<RevealOnScroll distance={16}>
+				<RevealOnScroll distance={22} duration={0.62}>
 					<div className="section-header">
 						<div>
 							<span className="section-tag">{t('home.stays.eyebrow')}</span>
@@ -121,7 +128,11 @@ const SpecialStays = ({ properties, loading, error }: SpecialStaysProps) => {
 				) : null}
 
 				{properties.length > 0 ? (
-					<div id="special-stays-carousel" className="aurora-swiper-container special-stays-swiper">
+					<div
+						ref={carouselWrapRef}
+						id="special-stays-carousel"
+						className="aurora-swiper-container special-stays-swiper"
+					>
 						<Swiper
 							modules={[A11y, Keyboard]}
 							onSwiper={(swiper) => {
@@ -142,70 +153,86 @@ const SpecialStays = ({ properties, loading, error }: SpecialStaysProps) => {
 								1280: { slidesPerView: 4, spaceBetween: 24 },
 							}}
 						>
-							{properties.map((stay) => {
-								const isLiked = favoriteOverrides[stay._id] ?? Boolean(stay.meLiked?.[0]?.myFavorite);
+							{properties.map((stay, index) => {
+								const isLiked = favoriteOverrides[stay._id] ?? Boolean(user._id && stay.meLiked?.some((like) => like.memberId === user._id && like.myFavorite));
 								const imageUrl = getImageUrl(stay.propertyImages?.[0]);
+								const staggerDelay = shouldReduceMotion ? 0 : Math.min(index, 4) * 0.08;
 
 								return (
 									<SwiperSlide key={stay._id}>
-									<HoverLift>
-											<Link
-												href={{ pathname: '/property/detail', query: { id: stay._id } }}
-												className="stay-card"
-											>
-												<div className="card-image-box">
-													{imageUrl ? (
-														<img
-															src={imageUrl}
-															alt={stay.propertyName}
-															className="stay-img"
-															onError={(event) => {
-																event.currentTarget.style.display = 'none';
-															}}
-														/>
-													) : null}
-													<span className="location-badge">
-														{stay.propertyCity || stay.propertyAddress || t('home.stays.locationUnavailable')}
-													</span>
-													<span className="like-btn-wrapper">
-														<LikeButton
-															isLiked={isLiked}
-															onClick={(event) => likePropertyHandler(event, stay._id, isLiked)}
-															className="stay-like-btn"
-														/>
-													</span>
-												</div>
-												<div className="card-body">
-													<div className="card-top-row">
-														<h3 className="stay-title">{stay.propertyName}</h3>
-														<div className="rating-box">
-															<span className="material-symbols-outlined star-icon filled">star</span>
-															<span className="rating-num">
-																{typeof stay.propertyRating === 'number' ? stay.propertyRating.toFixed(2) : '—'}
-															</span>
+										<motion.div
+											initial={shouldReduceMotion ? false : { opacity: 0, y: 34, scale: 0.96 }}
+											animate={
+												carouselInView
+													? { opacity: 1, y: 0, scale: 1 }
+													: { opacity: 0, y: 34, scale: 0.96 }
+											}
+											transition={{
+												duration: shouldReduceMotion ? 0 : 0.58,
+												delay: staggerDelay,
+												ease: HOME_EASE,
+											}}
+											style={{ width: '100%', height: '100%', display: 'flex' }}
+										>
+											<HoverLift style={{ width: '100%', height: '100%' }}>
+												<Link
+													href={{ pathname: '/property/detail', query: { id: stay._id } }}
+													className="stay-card"
+												>
+													<div className="card-image-box">
+														{imageUrl ? (
+															<img
+																src={imageUrl}
+																alt={stay.propertyName}
+																className="stay-img"
+																onError={(event) => {
+																	event.currentTarget.style.display = 'none';
+																}}
+															/>
+														) : null}
+														<span className="location-badge">
+															{stay.propertyCity || stay.propertyAddress || t('home.stays.locationUnavailable')}
+														</span>
+														<span className="like-btn-wrapper">
+															<LikeButton
+																isLiked={isLiked}
+																onClick={(event) => likePropertyHandler(event, stay._id, isLiked)}
+																className="stay-like-btn"
+															/>
+														</span>
+													</div>
+													<div className="card-body">
+														<div className="card-top-row">
+															<h3 className="stay-title">{stay.propertyName}</h3>
+															<div className="rating-box">
+																<span className="material-symbols-outlined star-icon filled">star</span>
+																<span className="rating-num">
+																	{typeof stay.propertyRating === 'number' ? stay.propertyRating.toFixed(2) : '—'}
+																</span>
+															</div>
+														</div>
+														{stay.propertyDesc ? <p className="stay-desc">{stay.propertyDesc}</p> : null}
+														<div className="card-bottom-row">
+															<div className="price-box">
+																<span className="price-val">
+																	{formatUsd(stay.pricePerNight, t('home.stays.priceOnRequest'))}
+																</span>
+																<span className="price-unit"> {t('common.perNight')}</span>
+															</div>
+															<button
+																className="reserve-btn"
+																type="button"
+																onClick={(event) => {
+																	event.stopPropagation();
+																}}
+															>
+																{t('booking.reserve')}
+															</button>
 														</div>
 													</div>
-													{stay.propertyDesc ? <p className="stay-desc">{stay.propertyDesc}</p> : null}
-													<div className="card-bottom-row">
-														<div className="price-box">
-															<span className="price-val">
-																{formatUsd(stay.pricePerNight, t('home.stays.priceOnRequest'))}
-															</span>
-															<span className="price-unit"> {t('common.perNight')}</span>
-														</div>
-														<button
-															className="reserve-btn"
-															type="button"
-															onClick={(event) => {
-																event.stopPropagation();
-															}}
-														>
-															{t('booking.reserve')}
-														</button>
-													</div>
-												</div>
-											</Link>
-										</HoverLift>
+												</Link>
+											</HoverLift>
+										</motion.div>
 									</SwiperSlide>
 								);
 							})}

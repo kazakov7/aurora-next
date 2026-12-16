@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
-import { useQuery } from '@apollo/client';
-import { GET_PROPERTY_CITIES } from '../../../apollo/user/query';
+import usePropertyCities from '../../hooks/usePropertyCities';
 import { PRICE_FILTER_MAX, PRICE_FILTER_MIN, PRICE_FILTER_STEP, PROPERTY_AMENITY_OPTIONS } from '../../config';
-import { Property } from '../../types/property/property';
 import { PropertiesInquiry } from '../../types/property/property.input';
 import { PropertyType } from '../../enums/property.enum';
 import { useI18n } from '../../i18n';
@@ -51,18 +49,11 @@ const Filter = ({ searchFilter, setSearchFilter, initialInput }: FilterProps) =>
 	);
 
 	/** APOLLO REQUESTS **/
-	const { data: cityData } = useQuery(GET_PROPERTY_CITIES, {
-		fetchPolicy: 'cache-and-network',
-		variables: { input: { page: 1, limit: 100, search: {} } },
-	});
+	const { cities } = usePropertyCities();
 	const cityList = useMemo(() => {
-		const cities = new Set<string>();
-		(cityData?.getProperties?.list ?? []).forEach((item: Property) => {
-			if (item.propertyCity) cities.add(item.propertyCity);
-		});
-		if (selectedCity) cities.add(selectedCity);
-		return Array.from(cities).sort((a, b) => a.localeCompare(b));
-	}, [cityData, selectedCity]);
+		if (!selectedCity || cities.includes(selectedCity)) return cities;
+		return [...cities, selectedCity].sort((a, b) => a.localeCompare(b));
+	}, [cities, selectedCity]);
 
 	/** LIFECYCLES **/
 	useEffect(() => {

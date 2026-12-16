@@ -5,8 +5,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useReactiveVar } from '@apollo/client';
 import { userVar } from '../../../apollo/store';
 import {
+  ArrowForwardRounded,
   ArrowUpward,
-  AutoAwesome,
   Close,
   CloseFullscreen,
   ExploreOutlined,
@@ -23,12 +23,86 @@ import { ChatLimitError, chatErrorMessage, chatHistoryStorageKey, completedChatH
 import { useI18n } from '../../i18n';
 
 const detailPath = { hotel: '/property/detail', tour: '/tour/detail', destination: '/destination/detail' };
+const WELCOME_BANNER_IMAGE = '/img/hero-slides/slide-9.jpg?v=user9';
 const appleEase = [0.16, 1, 0.3, 1] as const;
 const phaseMessageKeys: Record<TravelChatPhase, string> = {
   checking: 'travelChat.phaseChecking',
   searching: 'travelChat.phaseSearching',
   answering: 'travelChat.phaseAnswering',
 };
+
+/** Bespoke geometric compass emblem for Aurora AI (navigation identity, zero external assets) */
+function AuroraCompassIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <circle
+        cx="12"
+        cy="12"
+        r="9.25"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        opacity="0.86"
+      />
+      <path
+        d="M12 2.75V4.35M12 19.65V21.25M2.75 12H4.35M19.65 12H21.25"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        opacity="0.45"
+      />
+      <g className="aurora-compass-needle">
+        <path
+          d="M15.85 8.15L13.35 13.35L10.65 10.65L15.85 8.15Z"
+          fill="var(--compass-accent, #ffbc00)"
+        />
+        <path
+          d="M8.15 15.85L10.65 10.65L13.35 13.35L8.15 15.85Z"
+          fill="currentColor"
+          opacity="0.58"
+        />
+        <circle cx="12" cy="12" r="1.1" fill="currentColor" />
+      </g>
+    </svg>
+  );
+}
+
+/** Delicate curved dashed flight path and tiny aircraft across the empty-state panoramic sky */
+function WelcomeFlightArc() {
+  return (
+    <svg
+      className="aurora-travel-chat__welcome-arc"
+      viewBox="0 0 360 112"
+      fill="none"
+      preserveAspectRatio="xMidYMin slice"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <circle cx="30" cy="68" r="6" fill="#ffbc00" opacity="0.26" />
+      <circle cx="30" cy="68" r="2.4" fill="#ffbc00" />
+      <path
+        d="M36 64C108 20 208 14 294 34"
+        stroke="#ffffff"
+        strokeOpacity="0.72"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeDasharray="3.5 5"
+      />
+      <g transform="translate(302 36) rotate(14)">
+        <path
+          d="M-6 -1.1L-1.2 -0.9L2.2 -5.8L3.7 -5.4L1.8 -0.7L5.6 -0.3L7.2 -2.2L8.2 -1.9L7.2 0L8.2 1.9L7.2 2.2L5.6 0.3L1.8 0.7L3.7 5.4L2.2 5.8L-1.2 0.9L-6 1.1L-6.8 0L-6 -1.1Z"
+          fill="#ffffff"
+          opacity="0.94"
+        />
+      </g>
+    </svg>
+  );
+}
 
 /** Safe, dependency-free inline markdown (**bold**, `code`) */
 function renderInline(line: string, keyPrefix: string): React.ReactNode[] {
@@ -237,14 +311,20 @@ export default function TravelChat() {
 
   useEffect(() => {
     if (open) {
-      const id = window.setTimeout(() => textareaRef.current?.focus(), 140);
+      const id = window.setTimeout(
+        () => textareaRef.current?.focus({ preventScroll: true }),
+        140,
+      );
       return () => window.clearTimeout(id);
     }
   }, [open]);
 
   useEffect(() => {
-    if (feed.current) {
+    if (!open || !feed.current) return;
+    if (messages.length > 0 || busy || pending) {
       feed.current.scrollTop = feed.current.scrollHeight;
+    } else {
+      feed.current.scrollTop = 0;
     }
   }, [open, messages, pending, busy]);
 
@@ -267,7 +347,6 @@ export default function TravelChat() {
   /** HANDLERS **/
   function close() {
     setOpen(false);
-    launcher.current?.focus();
   }
 
   function updateHistory(next: Message[]) {
@@ -386,29 +465,34 @@ export default function TravelChat() {
   if (pathname.startsWith('/_admin')) return null;
 
   const isLimitActive = resetAt !== null && resetAt > Date.now();
+  const isEmpty = !messages.length && !busy;
 
   return (
     <div className="aurora-travel-chat" ref={widget}>
-      <AnimatePresence>
+      <AnimatePresence
+        onExitComplete={() => {
+          if (!open) launcher.current?.focus({ preventScroll: true });
+        }}
+      >
         {open && (
           <motion.section
             key="aurora-chat-panel"
             aria-labelledby="aurora-chat-title"
             className={`aurora-travel-chat__panel ${
               expanded ? 'is-expanded' : ''
-            }`}
+            } ${isEmpty ? 'is-empty' : ''}`}
             initial={
               shouldReduceMotion
                 ? { opacity: 0 }
-                : { opacity: 0, y: 18, scale: 0.94 }
+                : { opacity: 0, y: 12, scale: 0.97 }
             }
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={
               shouldReduceMotion
                 ? { opacity: 0 }
-                : { opacity: 0, y: 14, scale: 0.96 }
+                : { opacity: 0, y: 10, scale: 0.98 }
             }
-            transition={{ duration: 0.28, ease: appleEase }}
+            transition={{ duration: shouldReduceMotion ? 0.12 : 0.24, ease: appleEase }}
             onKeyDown={(event) => {
               if (event.key === 'Escape') {
                 event.stopPropagation();
@@ -416,12 +500,10 @@ export default function TravelChat() {
               }
             }}
           >
-            <div className="aurora-travel-chat__top-beam" aria-hidden="true" />
-
             <header className="aurora-travel-chat__header">
               <div className="aurora-travel-chat__identity">
                 <span className="aurora-travel-chat__mark" aria-hidden="true">
-                  <AutoAwesome fontSize="small" />
+                  <AuroraCompassIcon className="aurora-travel-chat__compass-svg" />
                 </span>
                 <div className="aurora-travel-chat__title-group">
                   <div className="aurora-travel-chat__title-row">
@@ -478,35 +560,56 @@ export default function TravelChat() {
             </header>
 
             <div
-              className="aurora-travel-chat__feed"
+              className={`aurora-travel-chat__feed ${isEmpty ? 'is-empty' : ''}`}
               ref={feed}
               role="log"
               aria-label={t('travelChat.conversation')}
             >
-              {!messages.length && !busy && (
+              {isEmpty && (
                 <div className="aurora-travel-chat__welcome">
-                  <div className="aurora-travel-chat__welcome-orb" aria-hidden="true">
-                    <AutoAwesome />
+                  <div className="aurora-travel-chat__welcome-hero">
+                    <img
+                      src={WELCOME_BANNER_IMAGE}
+                      alt=""
+                      className="aurora-travel-chat__welcome-img"
+                      decoding="async"
+                    />
+                    <div
+                      className="aurora-travel-chat__welcome-scrim"
+                      aria-hidden="true"
+                    />
+                    <WelcomeFlightArc />
+                    <div className="aurora-travel-chat__welcome-overlay">
+                      <span
+                        className="aurora-travel-chat__welcome-rule"
+                        aria-hidden="true"
+                      />
+                      <h3 className="aurora-travel-chat__welcome-title">
+                        {t('travelChat.welcomeTitle')}
+                      </h3>
+                    </div>
                   </div>
-                  <h3 className="aurora-travel-chat__welcome-title">
-                    {t('travelChat.welcomeTitle')}
-                  </h3>
+
                   <p className="aurora-travel-chat__welcome-copy">
                     {t('travelChat.welcome')}
                   </p>
+
                   <div className="aurora-travel-chat__prompts">
                     {quickPrompts.map((prompt, idx) => (
                       <button
                         key={idx}
                         type="button"
-                        className="aurora-travel-chat__prompt-chip"
+                        className="aurora-travel-chat__prompt-row"
                         disabled={isLimitActive}
                         onClick={() => void submitMessage(prompt.query, false)}
                       >
-                        <span className="chip-icon" aria-hidden="true">
+                        <span className="prompt-icon" aria-hidden="true">
                           {prompt.icon}
                         </span>
-                        <span>{prompt.label}</span>
+                        <span className="prompt-label">{prompt.label}</span>
+                        <span className="prompt-arrow" aria-hidden="true">
+                          <ArrowForwardRounded fontSize="inherit" />
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -519,9 +622,9 @@ export default function TravelChat() {
                     <motion.div
                       key={`u-${index}`}
                       className="aurora-travel-chat__bubble aurora-travel-chat__bubble--user"
-                      initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                      initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.22, ease: appleEase }}
+                      transition={{ duration: 0.2, ease: appleEase }}
                     >
                       {item.text}
                     </motion.div>
@@ -545,20 +648,27 @@ export default function TravelChat() {
                   <motion.div
                     key={`a-${index}`}
                     className="aurora-travel-chat__assistant-turn"
-                    initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.25, ease: appleEase }}
+                    transition={{ duration: 0.22, ease: appleEase }}
                   >
                     <div className="aurora-travel-chat__assistant-row">
                       <span
                         className="aurora-travel-chat__avatar"
                         aria-hidden="true"
                       >
-                        <AutoAwesome fontSize="inherit" />
+                        <AuroraCompassIcon className="aurora-travel-chat__compass-svg" />
                       </span>
                       <div className="aurora-travel-chat__assistant-text">
                         {renderFormattedText(item.text)}
-                        {item.interrupted && <p role="status">{t('travelChat.incompleteReply')}</p>}
+                        {item.interrupted && (
+                          <p
+                            role="status"
+                            className="aurora-travel-chat__incomplete"
+                          >
+                            {t('travelChat.incompleteReply')}
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -632,7 +742,7 @@ export default function TravelChat() {
                                     className="aurora-travel-chat__card-placeholder"
                                     aria-hidden="true"
                                   >
-                                    <AutoAwesome />
+                                    <AuroraCompassIcon className="aurora-travel-chat__compass-svg" />
                                   </div>
                                 )}
                                 <span className="aurora-travel-chat__card-kind">
@@ -693,10 +803,10 @@ export default function TravelChat() {
                   <div className="aurora-travel-chat__assistant-turn">
                     <div className="aurora-travel-chat__assistant-row">
                       <span
-                        className="aurora-travel-chat__avatar is-pulsing"
+                        className="aurora-travel-chat__avatar is-active"
                         aria-hidden="true"
                       >
-                        <AutoAwesome fontSize="inherit" />
+                        <AuroraCompassIcon className="aurora-travel-chat__compass-svg" />
                       </span>
                       <div className="aurora-travel-chat__assistant-text">
                         {pending ? (
@@ -725,7 +835,10 @@ export default function TravelChat() {
             </div>
 
             {resetAt !== null && (
-              <p role="status" className="aurora-travel-chat__notice">
+              <p
+                role="status"
+                className="aurora-travel-chat__notice aurora-travel-chat__notice--limit"
+              >
                 {t('travelChat.limitReset', {
                   time: formatDate(new Date(resetAt), {
                     dateStyle: 'short',
@@ -801,9 +914,9 @@ export default function TravelChat() {
         aria-expanded={open}
         aria-label={t(open ? 'travelChat.close' : 'travelChat.open')}
         onClick={() => (open ? close() : setOpen(true))}
-        whileHover={shouldReduceMotion ? undefined : { scale: 1.04, y: -3 }}
-        whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
-        transition={{ duration: 0.2, ease: appleEase }}
+        whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+        whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+        transition={{ duration: 0.18, ease: appleEase }}
       >
         <AnimatePresence mode="wait" initial={false}>
           {open ? (
@@ -813,35 +926,32 @@ export default function TravelChat() {
               initial={
                 shouldReduceMotion
                   ? false
-                  : { rotate: -65, opacity: 0, scale: 0.6 }
+                  : { rotate: -45, opacity: 0, scale: 0.8 }
               }
               animate={{ rotate: 0, opacity: 1, scale: 1 }}
               exit={
                 shouldReduceMotion
                   ? undefined
-                  : { rotate: 65, opacity: 0, scale: 0.6 }
+                  : { rotate: 45, opacity: 0, scale: 0.8 }
               }
-              transition={{ duration: 0.18, ease: appleEase }}
+              transition={{ duration: 0.16, ease: appleEase }}
             >
-              <Close />
+              <Close fontSize="small" />
             </motion.span>
           ) : (
             <motion.span
               key="pill"
               className="aurora-travel-chat__launcher-pill"
-              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.92 }}
+              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.92 }}
-              transition={{ duration: 0.18, ease: appleEase }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.16, ease: appleEase }}
             >
-              <span className="launcher-orb" aria-hidden="true">
-                <AutoAwesome />
+              <span className="launcher-badge" aria-hidden="true">
+                <AuroraCompassIcon className="aurora-travel-chat__compass-svg" />
               </span>
               <span className="launcher-copy">
-                <span className="launcher-title-row">
-                  <strong>Aurora AI</strong>
-                  <span className="launcher-live-dot" aria-hidden="true" />
-                </span>
+                <strong className="launcher-title">Aurora AI</strong>
                 <span className="launcher-sub">
                   {t('travelChat.launcherTag')}
                 </span>

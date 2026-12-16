@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
+import { motion, useReducedMotion } from "framer-motion";
 import { useQuery, useReactiveVar } from "@apollo/client";
 import { userVar } from "../../apollo/store";
 import { DEFAULT_USER_AVATAR, getImageUrl } from "../config";
 import { GET_UNREAD_NOTIFICATION_COUNT } from "../../apollo/user/query";
 import { useNotificationRealtime } from "../hooks/useNotificationRealtime";
+import { HOME_EASE, HOME_HERO_TIMING } from "../motion/homeChoreography";
 import AuroraLogo from "./AuroraLogo";
 import GlobalSearch from "./common/GlobalSearch";
 import { APP_LOCALES, AppLocale, useI18n } from "../i18n";
@@ -23,6 +25,7 @@ const LOCALE_CONFIG: Record<
 const Top = () => {
   const router = useRouter();
   const device = useDeviceDetect();
+  const shouldReduceMotion = useReducedMotion();
   const { locale, t, changeLocale } = useI18n();
   const user = useReactiveVar(userVar);
   const [activePath, setActivePath] = useState("home");
@@ -116,10 +119,23 @@ const Top = () => {
 
   return (
     <>
-      <header
+      <motion.header
         className={`header-navbar ${isScrolled ? "scrolled" : ""} ${
           isTransparent ? "transparent-mode" : "solid-mode"
         }`}
+        initial={
+          isHomePage && !shouldReduceMotion ? { opacity: 0, y: -22 } : false
+        }
+        animate={{ opacity: 1, y: 0 }}
+        transition={{
+          duration:
+            isHomePage && !shouldReduceMotion
+              ? HOME_HERO_TIMING.navDuration
+              : 0,
+          delay:
+            isHomePage && !shouldReduceMotion ? HOME_HERO_TIMING.navDelay : 0,
+          ease: HOME_EASE,
+        }}
       >
         <div className="header-container">
           {/* Logo & Navigation */}
@@ -285,7 +301,7 @@ const Top = () => {
             )}
           </div>
         </div>
-      </header>
+      </motion.header>
 
       {device === "mobile" && (
         <>

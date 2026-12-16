@@ -81,6 +81,7 @@ export const VERIFY_MEMBER_SESSION = gql`
 export const GET_PROPERTY_CITIES = gql`
   query GetPropertyCities($input: PropertiesInquiry!) {
     getProperties(input: $input) {
+      metaCounter { total }
       list {
         _id
         propertyCity

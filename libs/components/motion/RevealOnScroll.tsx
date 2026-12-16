@@ -25,27 +25,16 @@ export const RevealOnScroll = ({
 }: RevealOnScrollProps) => {
   const shouldReduceMotion = useReducedMotion();
 
-  const getYOffset = () => {
-    if (shouldReduceMotion || direction === "none") return 0;
-    return direction === "up" ? distance : -distance;
-  };
+  const y = direction === "none" ? 0 : direction === "up" ? distance : -distance;
 
   return (
     <motion.div
-      initial={{
-        opacity: 0,
-        y: getYOffset(),
-      }}
-      whileInView={{
-        opacity: 1,
-        y: 0,
-      }}
-      viewport={{
-        once,
-        margin: "-40px",
-      }}
+      data-scroll-reveal=""
+      initial={shouldReduceMotion ? false : { opacity: 0, y }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once, margin: "-40px" }}
       transition={{
-        duration: shouldReduceMotion ? 0.05 : duration,
+        duration: shouldReduceMotion ? 0 : duration,
         delay: shouldReduceMotion ? 0 : delay,
         ease: appleEase,
       }}

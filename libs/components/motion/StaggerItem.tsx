@@ -7,6 +7,8 @@ interface StaggerItemProps {
   className?: string;
   style?: React.CSSProperties;
   distance?: number;
+  scale?: number;
+  duration?: number;
 }
 
 export const StaggerItem = ({
@@ -14,6 +16,8 @@ export const StaggerItem = ({
   className,
   style,
   distance = 18,
+  scale = 1,
+  duration = durations.reveal,
 }: StaggerItemProps) => {
   const shouldReduceMotion = useReducedMotion();
 
@@ -21,14 +25,16 @@ export const StaggerItem = ({
     <motion.div
       variants={{
         hidden: {
-          opacity: 0,
+          opacity: shouldReduceMotion ? 1 : 0,
           y: shouldReduceMotion ? 0 : distance,
+          scale: shouldReduceMotion ? 1 : scale,
         },
         visible: {
           opacity: 1,
           y: 0,
+          scale: 1,
           transition: {
-            duration: shouldReduceMotion ? 0.05 : durations.reveal,
+            duration: shouldReduceMotion ? 0 : duration,
             ease: appleEase,
           },
         },

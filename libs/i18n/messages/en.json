@@ -488,6 +488,7 @@
       "guestOptionPlural": "{{count}}+ guests",
       "checkIn": "Check-in date",
       "checkOut": "Check-out date",
+      "invalidStayDates": "Choose both dates. Check-out must be after check-in.",
       "searchStays": "Search stays",
       "searchExperiences": "Search Experiences",
       "guests_one": "{{count}} guest",

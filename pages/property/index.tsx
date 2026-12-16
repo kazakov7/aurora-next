@@ -8,7 +8,7 @@ import PropertyHero from "../../libs/components/property/PropertyHero";
 import PropertyCard from "../../libs/components/property/PropertyCard";
 import Filter from "../../libs/components/property/Filter";
 import { PropertiesInquiry } from "../../libs/types/property/property.input";
-import { Property } from "../../libs/types/property/property";
+import { Properties } from "../../libs/types/property/property";
 import { PropertyType } from "../../libs/enums/property.enum";
 import { Direction, Message } from "../../libs/enums/common.enum";
 import { GET_PROPERTIES } from "../../apollo/user/query";
@@ -52,8 +52,6 @@ const PropertyList: NextPage = ({ initialInput = defaultInput }: any) => {
     return initialInput;
   });
 
-  const [properties, setProperties] = useState<Property[]>([]);
-  const [total, setTotal] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [selectedSort, setSelectedSort] = useState<string>("RECOMMENDED");
   const [activeChip, setActiveChip] = useState<string>("ALL");
@@ -63,25 +61,18 @@ const PropertyList: NextPage = ({ initialInput = defaultInput }: any) => {
   const {
     data,
     loading,
+    error,
     refetch: refetchProperties,
-  } = useQuery(GET_PROPERTIES, {
+  } = useQuery<{ getProperties: Properties }>(GET_PROPERTIES, {
     fetchPolicy: "network-only",
     variables: { input: searchFilter },
     notifyOnNetworkStatusChange: true,
   });
 
-  /** LIFECYCLES **/
-  useEffect(() => {
-    const list = data?.getProperties?.list;
-    const meta = data?.getProperties?.metaCounter?.[0]?.total;
-    if (list) {
-      setProperties(list);
-    }
-    if (meta !== undefined) {
-      setTotal(meta);
-    }
-  }, [data]);
+  const properties = data?.getProperties?.list ?? [];
+  const total = data?.getProperties?.metaCounter?.[0]?.total ?? properties.length;
 
+  /** LIFECYCLES **/
   useEffect(() => {
     if (router.query.input) {
       try {
@@ -251,9 +242,11 @@ const PropertyList: NextPage = ({ initialInput = defaultInput }: any) => {
               <div className="header-top-row">
                 <div className="heading-with-counter">
                   <h2 className="listing-heading">{t("hotels.list.exploreHotels")}</h2>
-                  <span className="journeys-badge">
-                    {t("hotels.list.staysAvailable", { total })}
-                  </span>
+                  {!error && !loading && (
+                    <span className="journeys-badge">
+                      {t("hotels.list.staysAvailable", { total })}
+                    </span>
+                  )}
                 </div>
 
                 {/* Sort Dropdown */}
@@ -303,6 +296,13 @@ const PropertyList: NextPage = ({ initialInput = defaultInput }: any) => {
             {loading && properties.length === 0 ? (
               <div className="listing-loader-wrapper">
                 <LoadingSpinner size="lg" label={t("hotels.list.loadingHotels")} />
+              </div>
+            ) : error ? (
+              <div className="no-data-box" role="alert">
+                <h3>{t("common.error")}</h3>
+                <button type="button" className="chip-btn" onClick={() => void refetchProperties().catch(() => undefined)}>
+                  {t("common.retry")}
+                </button>
               </div>
             ) : properties.length === 0 ? (
               <div className="no-data-box">

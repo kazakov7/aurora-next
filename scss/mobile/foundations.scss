@@ -186,11 +186,11 @@
 
 			.nav-right {
 				.lang-currency {
-					background: rgba(8, 20, 34, 0.52);
-					backdrop-filter: blur(14px);
-					-webkit-backdrop-filter: blur(14px);
-					border: 1px solid rgba(255, 255, 255, 0.3);
-					box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+					background: rgba(8, 20, 34, 0.22);
+					backdrop-filter: blur(3px);
+					-webkit-backdrop-filter: blur(3px);
+					border: 1px solid rgba(255, 255, 255, 0.22);
+					box-shadow: 0 3px 9px rgba(0, 0, 0, 0.15);
 
 					.lang-current-label,
 					.chevron {
@@ -200,12 +200,12 @@
 
 				.icon-btn,
 				.mobile-menu-trigger {
-					background: rgba(8, 20, 34, 0.52);
-					backdrop-filter: blur(14px);
-					-webkit-backdrop-filter: blur(14px);
-					border: 1px solid rgba(255, 255, 255, 0.3);
+					background: rgba(8, 20, 34, 0.22);
+					backdrop-filter: blur(3px);
+					-webkit-backdrop-filter: blur(3px);
+					border: 1px solid rgba(255, 255, 255, 0.22);
 					color: #ffffff;
-					box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+					box-shadow: 0 3px 9px rgba(0, 0, 0, 0.15);
 
 					.material-symbols-outlined {
 						color: #ffffff;

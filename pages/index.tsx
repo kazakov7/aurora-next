@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import type { NextPage } from "next";
-import { useQuery } from "@apollo/client";
+import { useQuery, useReactiveVar } from "@apollo/client";
+import { userVar } from "../apollo/store";
 import withLayoutMain from "../libs/components/layout/LayoutHome";
 import Hero from "../libs/components/homepage/Hero";
 import TrendingDestinations from "../libs/components/homepage/TrendingDestinations";
@@ -36,6 +37,14 @@ interface HomeProps {
 }
 
 const Home: NextPage<HomeProps> = ({ authChecked }) => {
+  const memberId = useReactiveVar(userVar)._id;
+  const previousMember = useRef(memberId);
+  const personalOptions = {
+    ...rankingOptions,
+    fetchPolicy: "no-cache" as const,
+    skip: !authChecked,
+  };
+
   /** APOLLO REQUESTS **/
   const trending = useQuery<{
     getTrendingDestinations?: RankingList<Destination>;
@@ -46,7 +55,7 @@ const Home: NextPage<HomeProps> = ({ authChecked }) => {
 
   const properties = useQuery<{ getTopProperties?: RankingList<Property> }>(
     GET_TOP_PROPERTIES,
-    { ...rankingOptions, variables: { input: { limit: 8 } } },
+    { ...personalOptions, variables: { input: { limit: 8 } } },
   );
 
   const tours = useQuery<{ getTours?: RankingList<Tour> }>(GET_TOURS, {
@@ -64,7 +73,7 @@ const Home: NextPage<HomeProps> = ({ authChecked }) => {
 
   const travelers = useQuery<{ getTopTravelers?: RankingList<Member> }>(
     GET_TOP_TRAVELERS,
-    { ...rankingOptions, variables: { input: { limit: 4 } } },
+    { ...personalOptions, variables: { input: { limit: 4 } } },
   );
 
   const hotelAgents = useQuery<{ getTopAgents?: RankingList<RankingAgent> }>(
@@ -90,6 +99,17 @@ const Home: NextPage<HomeProps> = ({ authChecked }) => {
     variables: { input: { limit: 5 } },
   });
 
+  /** LIFECYCLES **/
+  const refreshStays = properties.refetch;
+  const refreshTravelers = travelers.refetch;
+  useEffect(() => {
+    const changed = previousMember.current !== memberId;
+    previousMember.current = memberId;
+    if (authChecked && changed) {
+      void Promise.allSettled([refreshStays(), refreshTravelers()]);
+    }
+  }, [authChecked, memberId, refreshStays, refreshTravelers]);
+
   /** HANDLERS **/
   const refetchCurators = async (): Promise<void> => {
     await travelers.refetch();
@@ -97,15 +117,16 @@ const Home: NextPage<HomeProps> = ({ authChecked }) => {
 
   return (
     <div className="home-page-container">
-      <Hero destinations={trending.data?.getTrendingDestinations?.list ?? []} />
+      <Hero />
       <TrendingDestinations
         destinations={trending.data?.getTrendingDestinations?.list ?? []}
         loading={trending.loading}
         error={trending.error}
       />
       <SpecialStays
+        key={`stays-${memberId}`}
         properties={properties.data?.getTopProperties?.list ?? []}
-        loading={properties.loading}
+        loading={!authChecked || properties.loading}
         error={properties.error}
       />
       <Experiences
@@ -114,8 +135,9 @@ const Home: NextPage<HomeProps> = ({ authChecked }) => {
         error={tours.error}
       />
       <CommunityCurators
+        key={`travelers-${memberId}`}
         travelers={travelers.data?.getTopTravelers?.list ?? []}
-        loading={travelers.loading}
+        loading={!authChecked || travelers.loading}
         error={travelers.error}
         refetchCurators={refetchCurators}
         authChecked={authChecked}

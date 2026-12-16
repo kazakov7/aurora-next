@@ -10,19 +10,19 @@ import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import { PropertyType } from "../../enums/property.enum";
-import { Destination } from "../../types/destination/destination";
+import { Direction } from "../../enums/common.enum";
+import { PropertiesInquiry } from "../../types/property/property.input";
+import usePropertyCities from "../../hooks/usePropertyCities";
+import { sweetMixinErrorAlert } from "../../sweetAlert";
 import { useI18n } from "../../i18n";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { appleEase } from "../../motion/transitions";
+import { HOME_EASE, HOME_HERO_TIMING } from "../../motion/homeChoreography";
 import useDeviceDetect from "../../hooks/useDeviceDetect";
 import {
   getCachedHeroImageSync,
   warmHeroImageCache,
 } from "../../utils/heroImageCache";
-
-interface HeroProps {
-  destinations: Destination[];
-}
 
 interface HeroSlide {
   id: string;
@@ -30,10 +30,6 @@ interface HeroSlide {
   country: string;
   description: string;
   image: string;
-  stays?: number;
-  tours?: number;
-  city?: string;
-  destinationId?: string;
 }
 
 const STAY_TYPES: PropertyType[] = [
@@ -45,44 +41,12 @@ const STAY_TYPES: PropertyType[] = [
 
 const FIGMA_SLIDES: HeroSlide[] = [
   {
-    id: "figma-highlands",
-    title: "Scottish Highlands",
-    country: "Scotland",
-    description:
-      "Scenic steam journeys across the iconic Glenfinnan Viaduct, misty emerald glens, and timeless Highland stone estates.",
-    image: "/img/hero-slides/slide-2.jpg?v=user5",
-    stays: 29,
-    tours: 18,
-  },
-  {
-    id: "figma-paris",
-    title: "Paris Skyline",
-    country: "France",
-    description:
-      "Illuminated architectural landmarks of La Défense, modern luxury suites, and curated evening city tours across Paris.",
-    image: "/img/hero-slides/slide-3.jpg?v=user5",
-    stays: 54,
-    tours: 27,
-  },
-  {
     id: "figma-hallstatt",
     title: "Hallstatt",
     country: "Austria",
     description:
       "Lantern-lit alpine chalets reflected in dark emerald waters beneath towering Salzkammergut mountain walls.",
     image: "/img/hero-slides/slide-4.jpg?v=user5",
-    stays: 22,
-    tours: 16,
-  },
-  {
-    id: "figma-braies",
-    title: "Lago di Braies",
-    country: "Italy",
-    description:
-      "Crystal mirror reflections of the Dolomites, historic wooden boathouses, and serene alpine retreats at dawn.",
-    image: "/img/hero-slides/slide-5.jpg?v=user5",
-    stays: 31,
-    tours: 19,
   },
   {
     id: "figma-bukchon",
@@ -91,18 +55,6 @@ const FIGMA_SLIDES: HeroSlide[] = [
     description:
       "Centuries-old tiled courtyards framing N Seoul Tower, boutique hanok stays, and quiet tea houses in central Seoul.",
     image: "/img/hero-slides/slide-6.jpg?v=user9",
-    stays: 48,
-    tours: 29,
-  },
-  {
-    id: "figma-gyeongbokgung",
-    title: "Royal Palaces, Seoul",
-    country: "South Korea",
-    description:
-      "Painted Joseon wooden gates, sunlit pine courtyards, and private cultural heritage tours through historic Seoul.",
-    image: "/img/hero-slides/slide-7.jpg?v=user9",
-    stays: 44,
-    tours: 25,
   },
   {
     id: "figma-sanfrancisco",
@@ -111,8 +63,6 @@ const FIGMA_SLIDES: HeroSlide[] = [
     description:
       "Golden Gate twilight views from the Marin Headlands, bayfront hotels, and scenic Pacific coastal drives.",
     image: "/img/hero-slides/slide-8.jpg?v=user9",
-    stays: 52,
-    tours: 23,
   },
   {
     id: "figma-glass-lake",
@@ -121,18 +71,16 @@ const FIGMA_SLIDES: HeroSlide[] = [
     description:
       "Rowing across emerald glacial waters beneath sunlit alpine cliffs at Pragser Wildsee in South Tyrol.",
     image: "/img/hero-slides/slide-9.jpg?v=user9",
-    stays: 27,
-    tours: 17,
   },
 ];
 
-const Hero = (_props: HeroProps) => {
+const Hero = () => {
   const router = useRouter();
   const device = useDeviceDetect();
   const shouldReduceMotion = useReducedMotion();
   const { t, tEnum } = useI18n();
 
-  const [type, setType] = useState("");
+  const [type, setType] = useState<PropertyType | "">("");
   const [location, setLocation] = useState("");
   const [guests, setGuests] = useState(2);
   const [checkIn, setCheckIn] = useState("");
@@ -143,7 +91,11 @@ const Hero = (_props: HeroProps) => {
   const [openGuests, setOpenGuests] = useState(false);
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [hasSlideChanged, setHasSlideChanged] = useState(false);
+  const [introSettled, setIntroSettled] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const pauseOnHover = device === "desktop" && isHovered;
+  const [isHeroInView, setIsHeroInView] = useState(true);
   const [cachedImages, setCachedImages] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       FIGMA_SLIDES.map((s) => [s.image, getCachedHeroImageSync(s.image)]),
@@ -153,22 +105,20 @@ const Hero = (_props: HeroProps) => {
     [FIGMA_SLIDES[0].id]: true,
   }));
 
+  const heroRef = useRef<HTMLElement>(null);
   const typeRef = useRef<HTMLDivElement>(null);
   const locationRef = useRef<HTMLDivElement>(null);
   const guestsRef = useRef<HTMLDivElement>(null);
   const checkInInputRef = useRef<HTMLInputElement>(null);
   const checkOutInputRef = useRef<HTMLInputElement>(null);
 
-  const locationOptions = [
-    "Seoul",
-    "Tokyo",
-    "Paris",
-    "Osaka",
-    "Bangkok",
-    "Fukuoka",
-  ];
+  const { cities: locationOptions, loading: citiesLoading, error: citiesError } =
+    usePropertyCities(openLocation);
+  const nextDay = Date.parse(checkIn) + 86_400_000;
+  const minCheckOut = Number.isFinite(nextDay) && nextDay <= Date.parse("9999-12-31")
+    ? new Date(nextDay).toISOString().slice(0, 10)
+    : undefined;
 
-  /** Use exclusively the 5 curated Figma hero slides */
   const slides: HeroSlide[] = FIGMA_SLIDES;
 
   const totalSlides = slides.length;
@@ -211,11 +161,42 @@ const Hero = (_props: HeroProps) => {
     );
   }, [activeSlide.id]);
 
-  /** Auto-rotate slides smoothly unless hovered/paused or search dropdown open */
+  /** Mark intro settled once initial ~1.3s arrival finishes so hover/slide transitions have 0 delay */
+  useEffect(() => {
+    if (shouldReduceMotion || hasSlideChanged) {
+      setIntroSettled(true);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setIntroSettled(true);
+    }, HOME_HERO_TIMING.introSettleMs);
+    return () => window.clearTimeout(timer);
+  }, [shouldReduceMotion, hasSlideChanged]);
+
+  /** Pause auto-rotation when Hero leaves the viewport, resume when it returns */
+  useEffect(() => {
+    const heroNode = heroRef.current;
+    if (!heroNode || typeof IntersectionObserver === "undefined") {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsHeroInView(entry.isIntersecting && entry.intersectionRatio >= 0.05);
+      },
+      { threshold: 0.05 },
+    );
+
+    observer.observe(heroNode);
+    return () => observer.disconnect();
+  }, []);
+
+  /** Auto-rotate slides smoothly unless offscreen, hovered/paused, or search dropdown open */
   useEffect(() => {
     if (
       shouldReduceMotion ||
-      paused ||
+      pauseOnHover ||
+      !isHeroInView ||
       openType ||
       openLocation ||
       openGuests ||
@@ -224,10 +205,19 @@ const Hero = (_props: HeroProps) => {
       return;
     }
     const timer = window.setInterval(() => {
+      setHasSlideChanged(true);
       setActiveIndex((prev) => (prev + 1) % totalSlides);
     }, 6000);
     return () => window.clearInterval(timer);
-  }, [shouldReduceMotion, paused, openType, openLocation, openGuests, totalSlides]);
+  }, [
+    shouldReduceMotion,
+    pauseOnHover,
+    isHeroInView,
+    openType,
+    openLocation,
+    openGuests,
+    totalSlides,
+  ]);
 
   /** Close search dropdowns on outside click */
   useEffect(() => {
@@ -255,32 +245,38 @@ const Hero = (_props: HeroProps) => {
 
   /** HANDLERS */
   const handlePrevSlide = () => {
+    setHasSlideChanged(true);
     setActiveIndex((prev) => (prev - 1 + totalSlides) % totalSlides);
   };
 
   const handleNextSlide = () => {
+    setHasSlideChanged(true);
     setActiveIndex((prev) => (prev + 1) % totalSlides);
   };
 
   const handleSelectCard = (slideIndex: number) => {
+    if (slideIndex !== safeIndex) {
+      setHasSlideChanged(true);
+    }
     setActiveIndex(slideIndex);
   };
 
   const handleCheckInChange = (value: string) => {
     setCheckIn(value);
-    if (checkOut && value > checkOut) {
+    if (!value || (checkOut && (device === "mobile" || value >= checkOut))) {
       setCheckOut("");
     }
   };
 
   const handleCheckOutChange = (value: string) => {
-    setCheckOut(value);
+    setCheckOut(value && checkIn && value <= checkIn ? "" : value);
   };
 
   const openMobileDatePicker = (input: HTMLInputElement | null) => {
     if (!input) return;
     try {
-      input.showPicker?.();
+      if (input.showPicker) input.showPicker();
+      else input.focus();
     } catch {
       input.focus();
     }
@@ -288,7 +284,6 @@ const Hero = (_props: HeroProps) => {
 
   const handleMobileDateClick = () => {
     if (!checkIn || checkOut) {
-      if (checkIn && checkOut) setCheckOut("");
       openMobileDatePicker(checkInInputRef.current);
       return;
     }
@@ -304,19 +299,23 @@ const Hero = (_props: HeroProps) => {
   };
 
   const searchHandler = () => {
-    const searchObj: Record<string, unknown> = {};
-    if (location) searchObj.propertyCityList = [location];
-    if (type) searchObj.propertyTypeList = [type];
-    if (guests) searchObj.minGuests = guests;
-    if (checkIn) searchObj.checkIn = checkIn;
-    if (checkOut) searchObj.checkOut = checkOut;
+    if ((checkIn || checkOut) && (!minCheckOut || !checkOut || checkOut < minCheckOut)) {
+      void sweetMixinErrorAlert(t("home.hero.invalidStayDates"));
+      return;
+    }
 
-    const queryInput = {
+    const queryInput: PropertiesInquiry = {
       page: 1,
       limit: 12,
       sort: "propertyViews",
-      direction: "DESC",
-      search: searchObj,
+      direction: Direction.DESC,
+      search: {
+        minGuests: guests,
+        propertyCityList: location ? [location] : undefined,
+        propertyTypeList: type ? [type] : undefined,
+        checkIn: checkIn ? new Date(checkIn) : undefined,
+        checkOut: checkOut ? new Date(checkOut) : undefined,
+      },
     };
 
     router.push({
@@ -325,31 +324,37 @@ const Hero = (_props: HeroProps) => {
     });
   };
 
-  const ctaHref = activeSlide.destinationId
-    ? { pathname: "/destination/detail", query: { id: activeSlide.destinationId } }
-    : "/destination";
-
   return (
-    <section
-      className="hero-section hero-figma-slider"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-    >
-      {/* DYNAMIC FULL-BLEED BACKGROUND STAGE — persistent pre-cached layers for 0ms GPU crossfade */}
+    <>
+      {/* DYNAMIC FULL-BLEED FIXED BACKGROUND STAGE — single viewport-fixed backdrop for the entire home page */}
       <div className="hero-bg-stage" aria-hidden="true">
-        {slides.map((slide) => {
+        {slides.map((slide, slideIdx) => {
           if (!mountedBgIds[slide.id]) return null;
           const isCurrent = slide.id === activeSlide.id;
+          const isInitialLeadSlide = slideIdx === 0;
           return (
             <motion.div
               key={slide.id}
               className="hero-bg-slide"
-              initial={false}
+              initial={
+                shouldReduceMotion
+                  ? false
+                  : isInitialLeadSlide
+                    ? { opacity: 0.9, scale: 1.09 }
+                    : { opacity: 0, scale: 1.045 }
+              }
               animate={{
                 opacity: isCurrent ? 1 : 0,
-                scale: isCurrent || shouldReduceMotion ? 1 : 1.05,
+                scale: isCurrent || shouldReduceMotion ? 1 : 1.045,
               }}
-              transition={{ duration: 0.72, ease: appleEase }}
+              transition={{
+                duration: shouldReduceMotion
+                  ? 0
+                  : hasSlideChanged
+                    ? HOME_HERO_TIMING.bgSlideDuration
+                    : HOME_HERO_TIMING.bgSettleDuration,
+                ease: HOME_EASE,
+              }}
               style={{
                 zIndex: isCurrent ? 1 : 0,
                 pointerEvents: "none",
@@ -368,8 +373,16 @@ const Hero = (_props: HeroProps) => {
         <div className="hero-bg-scrim" />
       </div>
 
-      {/* FOREGROUND CONTENT */}
-      <div className="hero-banner">
+      <section
+        ref={heroRef}
+        className="hero-section hero-figma-slider"
+        onPointerEnter={(event) => {
+          if (event.pointerType === "mouse") setIsHovered(true);
+        }}
+        onPointerLeave={() => setIsHovered(false)}
+      >
+        {/* FOREGROUND CONTENT */}
+        <div className="hero-banner">
         <div className="hero-content-container">
           <div className="hero-main-content hero-slider-grid">
             {/* LEFT COLUMN — Editorial Title, Description & Figma Accent CTA */}
@@ -378,20 +391,42 @@ const Hero = (_props: HeroProps) => {
                 <motion.div
                   key={activeSlide.id}
                   className="hero-animated-copy"
-                  initial={
-                    shouldReduceMotion
-                      ? { opacity: 0 }
-                      : { opacity: 0, y: 16 }
-                  }
-                  animate={{ opacity: 1, y: 0 }}
+                  initial={false}
+                  animate={{ opacity: 1 }}
                   exit={
                     shouldReduceMotion
-                      ? { opacity: 0 }
-                      : { opacity: 0, y: -12 }
+                      ? { opacity: 0, transition: { duration: 0.05 } }
+                      : {
+                          opacity: 0,
+                          y: -10,
+                          transition: { duration: 0.22, ease: HOME_EASE },
+                        }
                   }
-                  transition={{ duration: 0.36, ease: appleEase }}
                 >
-                  <div className="hero-slide-meta-pill">
+                  <motion.div
+                    className="hero-slide-meta-pill"
+                    initial={
+                      shouldReduceMotion
+                        ? false
+                        : hasSlideChanged
+                          ? { opacity: 0, y: 10 }
+                          : { opacity: 0, y: 16, scale: 0.96 }
+                    }
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{
+                      duration: shouldReduceMotion
+                        ? 0
+                        : hasSlideChanged
+                          ? 0.28
+                          : HOME_HERO_TIMING.eyebrowDuration,
+                      delay: shouldReduceMotion
+                        ? 0
+                        : hasSlideChanged
+                          ? 0
+                          : HOME_HERO_TIMING.eyebrowDelay,
+                      ease: HOME_EASE,
+                    }}
+                  >
                     <span className="pill-dot" />
                     <span>{activeSlide.country}</span>
                     <span className="pill-sep">·</span>
@@ -399,94 +434,248 @@ const Hero = (_props: HeroProps) => {
                       {String(safeIndex + 1).padStart(2, "0")} /{" "}
                       {String(totalSlides).padStart(2, "0")}
                     </span>
-                  </div>
+                  </motion.div>
 
-                  <h1 className="hero-title hero-figma-title">
+                  <motion.h1
+                    className="hero-title hero-figma-title"
+                    initial={
+                      shouldReduceMotion
+                        ? false
+                        : hasSlideChanged
+                          ? {
+                              opacity: 0,
+                              y: 18,
+                              clipPath: "inset(-12% -10% 100% -10%)",
+                            }
+                          : {
+                              opacity: 0.01,
+                              y: 34,
+                              clipPath: "inset(-12% -10% 100% -10%)",
+                            }
+                    }
+                    animate={{
+                      opacity: 1,
+                      y: 0,
+                      clipPath: shouldReduceMotion
+                        ? "none"
+                        : "inset(-26% -12% -32% -12%)",
+                      transitionEnd: { clipPath: "none" },
+                    }}
+                    transition={{
+                      duration: shouldReduceMotion
+                        ? 0
+                        : hasSlideChanged
+                          ? 0.38
+                          : HOME_HERO_TIMING.titleDuration,
+                      delay: shouldReduceMotion
+                        ? 0
+                        : hasSlideChanged
+                          ? 0.04
+                          : HOME_HERO_TIMING.titleDelay,
+                      ease: HOME_EASE,
+                    }}
+                  >
                     {activeSlide.title}
-                  </h1>
-                  <p className="hero-subtitle hero-figma-desc">
-                    {activeSlide.description}
-                  </p>
+                  </motion.h1>
 
-                  <div className="hero-cta-row">
-                    <Link href={ctaHref} className="hero-figma-cta">
+                  <motion.p
+                    className="hero-subtitle hero-figma-desc"
+                    initial={
+                      shouldReduceMotion
+                        ? false
+                        : hasSlideChanged
+                          ? { opacity: 0, y: 12 }
+                          : { opacity: 0, y: 22 }
+                    }
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: shouldReduceMotion
+                        ? 0
+                        : hasSlideChanged
+                          ? 0.34
+                          : HOME_HERO_TIMING.subtitleDuration,
+                      delay: shouldReduceMotion
+                        ? 0
+                        : hasSlideChanged
+                          ? 0.09
+                          : HOME_HERO_TIMING.subtitleDelay,
+                      ease: HOME_EASE,
+                    }}
+                  >
+                    {activeSlide.description}
+                  </motion.p>
+
+                  <motion.div
+                    className="hero-cta-row"
+                    initial={
+                      shouldReduceMotion
+                        ? false
+                        : hasSlideChanged
+                          ? { opacity: 0, y: 10 }
+                          : { opacity: 0, y: 20, scale: 0.96 }
+                    }
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{
+                      duration: shouldReduceMotion
+                        ? 0
+                        : hasSlideChanged
+                          ? 0.3
+                          : HOME_HERO_TIMING.ctaDuration,
+                      delay: shouldReduceMotion
+                        ? 0
+                        : hasSlideChanged
+                          ? 0.13
+                          : HOME_HERO_TIMING.ctaDelay,
+                      ease: HOME_EASE,
+                    }}
+                  >
+                    <Link href="/destination" className="hero-figma-cta">
                       <span>{t("home.trending.exploreAll")}</span>
                       <ArrowForwardRoundedIcon className="cta-icon" />
                     </Link>
-                  </div>
+                  </motion.div>
                 </motion.div>
               </AnimatePresence>
             </div>
 
-            {/* RIGHT COLUMN — Figma Vertical Destination Card Deck + Prev/Next */}
-            <div className="hero-right hero-deck-column">
-              <div className="hero-deck-controls">
-                <button
-                  type="button"
-                  className="hero-deck-arrow"
-                  onClick={handlePrevSlide}
-                  aria-label={t("common.pagination.previous")}
+            {device === "desktop" && (
+              <div className="hero-right hero-deck-column">
+                <motion.div
+                  className="hero-deck-controls"
+                  initial={
+                    shouldReduceMotion ? false : { opacity: 0, x: 24 }
+                  }
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{
+                    duration: shouldReduceMotion
+                      ? 0
+                      : HOME_HERO_TIMING.deckControlsDuration,
+                    delay: shouldReduceMotion
+                      ? 0
+                      : HOME_HERO_TIMING.deckControlsDelay,
+                    ease: HOME_EASE,
+                  }}
                 >
-                  <ChevronLeftRoundedIcon />
-                </button>
-                <button
-                  type="button"
-                  className="hero-deck-arrow"
-                  onClick={handleNextSlide}
-                  aria-label={t("common.pagination.next")}
-                >
-                  <ChevronRightRoundedIcon />
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    className="hero-deck-arrow"
+                    onClick={handlePrevSlide}
+                    aria-label={t("common.pagination.previous")}
+                  >
+                    <ChevronLeftRoundedIcon />
+                  </button>
+                  <button
+                    type="button"
+                    className="hero-deck-arrow"
+                    onClick={handleNextSlide}
+                    aria-label={t("common.pagination.next")}
+                  >
+                    <ChevronRightRoundedIcon />
+                  </button>
+                </motion.div>
 
-              <div className="hero-deck-track" role="list">
-                {visibleDeck.map(({ slide, slideIndex, slot }) => {
-                  const isActive = slot === 0;
-                  return (
-                    <motion.button
-                      key={slide.id}
-                      layout={!shouldReduceMotion}
-                      type="button"
-                      role="listitem"
-                      aria-current={isActive ? "true" : undefined}
-                      className={`hero-deck-card ${
-                        isActive ? "is-active" : ""
-                      } slot-${slot}`}
-                      onClick={() => handleSelectCard(slideIndex)}
-                      whileHover={
-                        shouldReduceMotion
-                          ? undefined
-                          : { y: isActive ? 8 : -8, scale: 1.02 }
-                      }
-                      whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-                      transition={{
-                        layout: { type: "spring", stiffness: 260, damping: 28 },
-                        duration: 0.25,
-                      }}
-                    >
-                      <div className="deck-card-frame">
-                        <img
-                          src={cachedImages[slide.image] ?? slide.image}
-                          alt={slide.title}
-                          className="deck-card-img"
-                          loading="eager"
-                          decoding="async"
-                        />
-                        <div className="deck-card-overlay" />
-                        <span className="deck-card-country">
-                          {slide.country}
-                        </span>
-                      </div>
-                      <span className="deck-card-caption">{slide.title}</span>
-                    </motion.button>
-                  );
-                })}
+                <div className="hero-deck-track" role="list">
+                  {visibleDeck.map(({ slide, slideIndex, slot }) => {
+                    const isActive = slot === 0;
+                    const useIntroCascade = !hasSlideChanged && !introSettled;
+                    return (
+                      <motion.button
+                        key={slide.id}
+                        layout={!shouldReduceMotion}
+                        type="button"
+                        role="listitem"
+                        aria-current={isActive ? "true" : undefined}
+                        className={`hero-deck-card ${
+                          isActive ? "is-active" : ""
+                        } slot-${slot}`}
+                        onClick={() => handleSelectCard(slideIndex)}
+                        initial={
+                          shouldReduceMotion
+                            ? false
+                            : hasSlideChanged
+                              ? { opacity: 0, scale: 0.94 }
+                              : { opacity: 0, x: 44, scale: 0.92 }
+                        }
+                        animate={{ opacity: 1, x: 0, scale: 1 }}
+                        whileHover={
+                          shouldReduceMotion
+                            ? undefined
+                            : {
+                                y: isActive ? 8 : -8,
+                                scale: 1.02,
+                                transition: {
+                                  duration: 0.2,
+                                  delay: 0,
+                                  ease: HOME_EASE,
+                                },
+                              }
+                        }
+                        whileTap={
+                          shouldReduceMotion
+                            ? undefined
+                            : {
+                                scale: 0.98,
+                                transition: {
+                                  duration: 0.14,
+                                  delay: 0,
+                                  ease: HOME_EASE,
+                                },
+                              }
+                        }
+                        transition={{
+                          layout: { type: "spring", stiffness: 260, damping: 28 },
+                          duration: shouldReduceMotion
+                            ? 0
+                            : useIntroCascade
+                              ? HOME_HERO_TIMING.deckCardDuration
+                              : 0.26,
+                          delay:
+                            shouldReduceMotion || !useIntroCascade
+                              ? 0
+                              : HOME_HERO_TIMING.deckCardBaseDelay +
+                                slot * HOME_HERO_TIMING.deckCardStep,
+                          ease: HOME_EASE,
+                        }}
+                      >
+                        <div className="deck-card-frame">
+                          <img
+                            src={cachedImages[slide.image] ?? slide.image}
+                            alt={slide.title}
+                            className="deck-card-img"
+                            loading="eager"
+                            decoding="async"
+                          />
+                          <div className="deck-card-overlay" />
+                          <span className="deck-card-country">
+                            {slide.country}
+                          </span>
+                        </div>
+                        <span className="deck-card-caption">{slide.title}</span>
+                      </motion.button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* COMPACT GLASS SEARCH FILTER BAR (Preserved & scaled cleanly) */}
-          <div className="search-filter-container hero-compact-search">
+          <motion.div
+            className="search-filter-container hero-compact-search"
+            initial={
+              shouldReduceMotion
+                ? false
+                : { opacity: 0, y: 34, scale: 0.985 }
+            }
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{
+              duration: shouldReduceMotion
+                ? 0
+                : HOME_HERO_TIMING.searchDuration,
+              delay: shouldReduceMotion ? 0 : HOME_HERO_TIMING.searchDelay,
+              ease: HOME_EASE,
+            }}
+          >
             <div className="filter-bar">
               {/* TYPE FIELD */}
               <div className="search-field-wrapper type-wrapper" ref={typeRef}>
@@ -594,6 +783,11 @@ const Hero = (_props: HeroProps) => {
                       >
                         {t("home.hero.anywhere")}
                       </button>
+                      {citiesLoading || citiesError || !locationOptions.length ? (
+                        <button type="button" disabled>
+                          {t(citiesLoading ? "common.loading" : citiesError ? "home.stays.unavailable" : "common.noResults")}
+                        </button>
+                      ) : null}
                       {locationOptions.map((loc) => (
                         <button
                           type="button"
@@ -630,7 +824,7 @@ const Hero = (_props: HeroProps) => {
                     <div className="date-inputs">
                       {checkIn || checkOut ? (
                         <span className="value">
-                          {checkIn ? checkIn.slice(5) : "—"} to{" "}
+                          {checkIn ? checkIn.slice(5) : "—"} –{" "}
                           {checkOut ? checkOut.slice(5) : "—"}
                         </span>
                       ) : (
@@ -642,6 +836,7 @@ const Hero = (_props: HeroProps) => {
                         ref={checkInInputRef}
                         type="date"
                         value={checkIn}
+                        max="9999-12-30"
                         onChange={(e) => handleCheckInChange(e.target.value)}
                         className="mobile-date-picker-input"
                         tabIndex={-1}
@@ -651,7 +846,8 @@ const Hero = (_props: HeroProps) => {
                         ref={checkOutInputRef}
                         type="date"
                         value={checkOut}
-                        min={checkIn || undefined}
+                        max="9999-12-31"
+                        min={minCheckOut}
                         onChange={(e) => handleCheckOutChange(e.target.value)}
                         className="mobile-date-picker-input"
                         tabIndex={-1}
@@ -663,6 +859,7 @@ const Hero = (_props: HeroProps) => {
                       <input
                         type="date"
                         value={checkIn}
+                        max="9999-12-30"
                         onClick={(e) => {
                           try {
                             e.currentTarget.showPicker?.();
@@ -676,7 +873,8 @@ const Hero = (_props: HeroProps) => {
                       <input
                         type="date"
                         value={checkOut}
-                        min={checkIn || undefined}
+                        max="9999-12-31"
+                        min={minCheckOut}
                         onClick={(e) => {
                           try {
                             e.currentTarget.showPicker?.();
@@ -762,14 +960,15 @@ const Hero = (_props: HeroProps) => {
               >
                 <SearchIcon />
                 <span className="search-btn-text">
-                  {t("home.hero.searchExperiences")}
+                  {t("home.hero.searchStays")}
                 </span>
               </motion.button>
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>
+    </>
   );
 };
 

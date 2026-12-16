@@ -3,88 +3,97 @@
    + COMPACT GLASS NAVBAR & SEARCH BAR
    ========================================================================== */
 
+#pc-wrap.home-layout,
+#mobile-wrap.home-layout {
+  /* Single viewport-fixed background stage for the entire Home page */
+  .home-page-container > .hero-bg-stage {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background: #08131f;
+
+    .hero-bg-slide {
+      position: absolute;
+      inset: 0;
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+
+    .hero-bg-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      image-rendering: -webkit-optimize-contrast;
+      filter: contrast(1.04) saturate(1.06);
+    }
+
+    /* Subtle top contrast fade for crisp navbar legibility without muddying the sky */
+    .hero-bg-top-gradient {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 104px;
+      background: linear-gradient(
+        180deg,
+        rgba(8, 18, 30, 0.56) 0%,
+        rgba(8, 18, 30, 0.2) 55%,
+        rgba(8, 18, 30, 0) 100%
+      );
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Stronger left-side directional + radial shadow for crisp text legibility while keeping the right side bright */
+    .hero-bg-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(
+          ellipse 54% 64% at 20% 45%,
+          rgba(3, 9, 18, 0.62) 0%,
+          rgba(3, 9, 18, 0.34) 45%,
+          rgba(3, 9, 18, 0) 76%
+        ),
+        linear-gradient(
+          94deg,
+          rgba(3, 9, 18, 0.8) 0%,
+          rgba(3, 9, 18, 0.56) 26%,
+          rgba(3, 9, 18, 0.18) 48%,
+          rgba(3, 9, 18, 0) 66%
+        ),
+        linear-gradient(
+          180deg,
+          rgba(3, 9, 18, 0) 68%,
+          rgba(3, 9, 18, 0.48) 100%
+        );
+    }
+  }
+}
+
 #pc-wrap,
 #mobile-wrap {
   .hero-section.hero-figma-slider {
     position: relative;
+    z-index: 3;
     width: 100%;
     min-height: 100vh;
     margin-top: -64px;
-    background: #08131f !important;
+    background: transparent !important;
     background-image: none !important;
-    overflow: hidden;
+    overflow-x: clip;
+    overflow-y: visible;
     display: flex;
     align-items: stretch;
 
     &::before {
       display: none;
-    }
-
-    /* Full-bleed dynamic background stage */
-    .hero-bg-stage {
-      position: absolute;
-      inset: 0;
-      z-index: 0;
-      overflow: hidden;
-      background: #08131f;
-
-      .hero-bg-slide {
-        position: absolute;
-        inset: 0;
-        will-change: transform, opacity;
-      }
-
-      .hero-bg-img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
-        image-rendering: -webkit-optimize-contrast;
-        filter: contrast(1.04) saturate(1.06);
-      }
-
-      /* Subtle top contrast fade for crisp navbar legibility without muddying the sky */
-      .hero-bg-top-gradient {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 104px;
-        background: linear-gradient(
-          180deg,
-          rgba(8, 18, 30, 0.56) 0%,
-          rgba(8, 18, 30, 0.2) 55%,
-          rgba(8, 18, 30, 0) 100%
-        );
-        z-index: 2;
-        pointer-events: none;
-      }
-
-      /* Stronger left-side directional + radial shadow for crisp text legibility while keeping the right side bright */
-      .hero-bg-scrim {
-        position: absolute;
-        inset: 0;
-        z-index: 2;
-        pointer-events: none;
-        background: radial-gradient(
-            ellipse 54% 64% at 20% 45%,
-            rgba(3, 9, 18, 0.62) 0%,
-            rgba(3, 9, 18, 0.34) 45%,
-            rgba(3, 9, 18, 0) 76%
-          ),
-          linear-gradient(
-            94deg,
-            rgba(3, 9, 18, 0.8) 0%,
-            rgba(3, 9, 18, 0.56) 26%,
-            rgba(3, 9, 18, 0.18) 48%,
-            rgba(3, 9, 18, 0) 66%
-          ),
-          linear-gradient(
-            180deg,
-            rgba(3, 9, 18, 0) 68%,
-            rgba(3, 9, 18, 0.48) 100%
-          );
-      }
     }
 
     .hero-banner {
@@ -434,12 +443,11 @@
         /* PROMINENT GLASS SEARCH FILTER DOCK (desktop PC only; #mobile-wrap owns its compact touch search in scss/mobile/homepage.scss) */
         .search-filter-container.hero-compact-search {
           border-radius: 9999px;
-          background: rgba(8, 20, 34, 0.48);
-          backdrop-filter: blur(22px) saturate(165%);
-          -webkit-backdrop-filter: blur(22px) saturate(165%);
-          border: 1px solid rgba(255, 255, 255, 0.28);
-          box-shadow: 0 22px 52px rgba(0, 0, 0, 0.32),
-            inset 0 1px 0 rgba(255, 255, 255, 0.28);
+          background: rgba(8, 20, 34, 0.18);
+          backdrop-filter: blur(3px);
+          -webkit-backdrop-filter: blur(3px);
+          border: 1px solid rgba(255, 255, 255, 0.18);
+          box-shadow: 0 5px 18px rgba(0, 0, 0, 0.12);
         }
       }
     }
@@ -749,17 +757,16 @@
     /* Glass Capsule over Hero */
     &.transparent-mode {
       .header-container {
-        background: rgba(8, 20, 34, 0.48);
-        backdrop-filter: blur(22px) saturate(165%);
-        -webkit-backdrop-filter: blur(22px) saturate(165%);
-        border: 1px solid rgba(255, 255, 255, 0.26);
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28),
-          inset 0 1px 0 rgba(255, 255, 255, 0.26);
+        background: rgba(8, 20, 34, 0.18);
+        backdrop-filter: blur(3px);
+        -webkit-backdrop-filter: blur(3px);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
       }
 
       .nav-left .nav-menu .nav-item {
         color: rgba(255, 255, 255, 0.94);
-        text-shadow: none;
+        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 
         &:hover {
           color: #ffffff;
@@ -795,16 +802,16 @@
    soft dark shadow behind text, bright photo, search pinned at bottom.
    ========================================================================== */
 @media (min-width: 901px) {
-  #pc-wrap .hero-section.hero-figma-slider {
-    /* photo stays bright: only a light bottom fade, no heavy overlay */
-    .hero-bg-stage .hero-bg-scrim {
-      background: linear-gradient(
-        180deg,
-        rgba(3, 9, 18, 0) 70%,
-        rgba(3, 9, 18, 0.42) 100%
-      );
-    }
+  /* photo stays bright: only a light bottom fade, no heavy overlay */
+  #pc-wrap.home-layout .home-page-container > .hero-bg-stage .hero-bg-scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(3, 9, 18, 0) 70%,
+      rgba(3, 9, 18, 0.42) 100%
+    );
+  }
 
+  #pc-wrap .hero-section.hero-figma-slider {
     .hero-banner {
       padding-bottom: 64px;
 
@@ -962,6 +969,424 @@
           font-size: 12.5px;
         }
       }
+    }
+  }
+}
+
+/* ==========================================================================
+   HOME-SCOPED FIXED BACKGROUND, TRANSPARENT SECTIONS, HEADER & FOOTER
+   Strictly scoped to `.home-layout` so inner routes remain completely untouched.
+   ========================================================================== */
+#pc-wrap.home-layout,
+#mobile-wrap#mobile-wrap.home-layout {
+  background-color: #08131f;
+
+  .home-page-container {
+    background-color: transparent;
+
+    > section:not(.hero-section) {
+      position: relative;
+      z-index: 2;
+      background: transparent;
+      overflow-x: clip;
+
+      // Overlapping soft shadows fade into the photo around the heading.
+      .section-header > div:first-child,
+      .section-header .section-link,
+      .partners-header {
+        position: relative;
+        isolation: isolate;
+        width: fit-content;
+
+        &::before {
+          content: "";
+          position: absolute;
+          inset: -16px clamp(-24px, -3.5vw, -13px);
+          z-index: -1;
+          background:
+            radial-gradient(ellipse 50% 50% at center, rgba(0, 0, 0, 0.38) 36%, transparent 100%),
+            radial-gradient(ellipse 29% 46% at 29% 46%, rgba(0, 0, 0, 0.28) 30%, transparent 100%),
+            radial-gradient(ellipse 27% 44% at 73% 56%, rgba(0, 0, 0, 0.26) 30%, transparent 100%);
+          filter: blur(7px);
+          pointer-events: none;
+        }
+      }
+
+      .partners-header {
+        margin-inline: auto;
+      }
+
+      .section-header,
+      .partners-header {
+        .section-tag {
+          color: #93ccff;
+          text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+        }
+
+        .section-title {
+          color: #ffffff;
+          text-shadow: 0 2px 14px rgba(0, 0, 0, 0.42);
+        }
+
+        .section-subtitle {
+          color: rgba(226, 232, 240, 0.88);
+          text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+        }
+
+        .section-link {
+          color: #e0f2fe;
+          text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+
+          &:hover {
+            color: #ffffff;
+          }
+        }
+
+        .section-header-controls .carousel-control-btn {
+          &:disabled,
+          &.swiper-button-disabled {
+            background: rgba(255, 255, 255, 0.22);
+            border-color: rgba(255, 255, 255, 0.22);
+            color: rgba(255, 255, 255, 0.58);
+          }
+        }
+      }
+
+      .bento-empty-state,
+      .stays-empty-state,
+      .tours-empty-state,
+      .curators-empty-state,
+      .partners-empty-state,
+      .destinations-empty-state {
+        color: rgba(226, 232, 240, 0.9);
+        text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+      }
+
+      .aurora-compass-label {
+        color: #ffffff;
+      }
+
+      .aurora-compass-sublabel,
+      .aurora-spinner-label {
+        color: rgba(226, 232, 240, 0.86);
+      }
+    }
+
+    > section.trending-destinations-section {
+      .stacked-carousel-wrapper {
+        .carousel-bottom-nav {
+          .nav-btn {
+            background: rgba(255, 255, 255, 0.92);
+            border-color: rgba(255, 255, 255, 0.35);
+            box-shadow: 0 6px 20px rgba(3, 9, 18, 0.28);
+          }
+
+          .active-card-cta {
+            background: rgba(8, 19, 34, 0.82);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            box-shadow: 0 8px 24px rgba(3, 9, 18, 0.34);
+
+            &:hover {
+              background: #2563eb;
+              border-color: rgba(147, 197, 253, 0.55);
+            }
+          }
+        }
+
+        .carousel-indicators .indicator-pill {
+          background: rgba(255, 255, 255, 0.42);
+
+          &.active {
+            background: #38bdf8;
+          }
+
+          &:hover:not(.active) {
+            background: rgba(255, 255, 255, 0.72);
+          }
+        }
+      }
+    }
+
+    .special-stays-section .stay-card,
+    .experiences-section .tour-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 10px 28px rgba(3, 9, 18, 0.24);
+
+      &:hover {
+        box-shadow: 0 16px 36px rgba(3, 9, 18, 0.34);
+      }
+    }
+
+    .curators-section {
+      .curators-grid .modern-curator-card {
+        background: rgba(255, 255, 255, 0.96);
+        border-color: rgba(255, 255, 255, 0.5);
+        box-shadow: 0 14px 34px -8px rgba(3, 9, 18, 0.3);
+
+        &:hover {
+          box-shadow: 0 22px 44px -10px rgba(3, 9, 18, 0.38);
+        }
+      }
+    }
+
+    .travel-partners-section {
+      .partners-marquee-area {
+        -webkit-mask-image: linear-gradient(
+          to right,
+          transparent 0%,
+          #000000 84px,
+          #000000 calc(100% - 84px),
+          transparent 100%
+        );
+        mask-image: linear-gradient(
+          to right,
+          transparent 0%,
+          #000000 84px,
+          #000000 calc(100% - 84px),
+          transparent 100%
+        );
+
+        .marquee-fade-left,
+        .marquee-fade-right {
+          display: none;
+        }
+
+        .marquee-row-wrapper .marquee-scroll-container .marquee-partner-card {
+          background: rgba(255, 255, 255, 0.96);
+          box-shadow: 0 10px 26px rgba(3, 9, 18, 0.24);
+        }
+      }
+    }
+
+    .live-dispatches-section {
+      .section-header .live-indicator-row .live-pulse-container {
+        .live-pulse-ping,
+        .live-pulse-dot {
+          background: #38bdf8;
+        }
+      }
+
+      .travelers-destination-grid .traveler-destination-card {
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        box-shadow: 0 12px 30px rgba(3, 9, 18, 0.34);
+      }
+    }
+  }
+
+  /* Home-scoped translucent Footer scrolling over the fixed backdrop */
+  .footer-main {
+    position: relative;
+    z-index: 2;
+    background: rgba(6, 15, 26, 0.74);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+
+    .footer-container {
+      .footer-compact-body {
+        .brand-section {
+          .brand-logo-wrap .brand-logo-link img {
+            filter: brightness(0) invert(1);
+          }
+
+          .brand-tagline {
+            color: rgba(226, 232, 240, 0.84);
+          }
+        }
+
+        .footer-nav-section .footer-nav-group {
+          .nav-heading {
+            color: #ffffff;
+          }
+
+          .nav-links a {
+            color: rgba(226, 232, 240, 0.82);
+
+            &:hover {
+              color: #93ccff;
+            }
+          }
+        }
+      }
+
+      .footer-bottom-bar {
+        border-top-color: rgba(255, 255, 255, 0.14);
+
+        .copyright-text {
+          color: rgba(203, 213, 225, 0.8);
+        }
+
+        .footer-prefs-box {
+          background: rgba(255, 255, 255, 0.12);
+          border-color: rgba(255, 255, 255, 0.22);
+
+          .globe-icon {
+            color: rgba(226, 232, 240, 0.88);
+          }
+
+          .locale-select {
+            color: #ffffff;
+
+            option {
+              background: #ffffff;
+              color: #141b2b;
+            }
+          }
+
+          .currency-pill {
+            color: #e0f2fe;
+            background: rgba(147, 204, 255, 0.2);
+          }
+        }
+
+        .social-links .social-btn {
+          background: rgba(255, 255, 255, 0.12);
+          border-color: rgba(255, 255, 255, 0.22);
+          color: #ffffff;
+
+          &:hover {
+            background: $primary;
+            border-color: $primary;
+            color: #ffffff;
+          }
+        }
+      }
+    }
+  }
+}
+
+#pc-wrap.home-layout {
+  .live-dispatches-section .section-header > div:only-child {
+    margin-inline: auto;
+  }
+
+  /* Home-scoped desktop scrolled Header capsule */
+  .header-navbar {
+    &.solid-mode,
+    &.scrolled {
+      .header-container {
+        background: rgba(8, 20, 34, 0.42);
+        backdrop-filter: blur(3px);
+        -webkit-backdrop-filter: blur(3px);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22),
+          inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      }
+
+      .logo-link img {
+        filter: brightness(0) invert(1)
+          drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45));
+      }
+
+      .nav-left .nav-menu .nav-item {
+        color: rgba(255, 255, 255, 0.94);
+
+        &:hover {
+          color: #ffffff;
+          background: rgba(255, 255, 255, 0.14);
+        }
+
+        &.active {
+          color: #ffffff;
+          background: rgba(255, 255, 255, 0.2);
+          border: 1px solid rgba(255, 255, 255, 0.34);
+        }
+      }
+
+      .nav-right {
+        .nav-search .search-input-wrapper {
+          .search-icon {
+            color: rgba(255, 255, 255, 0.85);
+          }
+
+          .search-input {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.20);
+            color: #ffffff;
+
+            &::placeholder {
+              color: rgba(255, 255, 255, 0.8);
+            }
+
+            &:focus {
+              background: #ffffff;
+              color: #0f172a;
+              border-color: #ffffff;
+
+              &::placeholder {
+                color: #94a3b8;
+              }
+            }
+          }
+        }
+
+        .nav-search:focus-within .search-icon {
+          color: $primary;
+        }
+
+        .icon-btn {
+          background: rgba(255, 255, 255, 0.16);
+          border: 1px solid rgba(255, 255, 255, 0.28);
+          color: #ffffff;
+
+          &:hover {
+            background: rgba(255, 255, 255, 0.28);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.45);
+          }
+        }
+
+        .lang-currency.language-switcher {
+          background: rgba(255, 255, 255, 0.16);
+          border: 1px solid rgba(255, 255, 255, 0.28);
+
+          .lang-current-label,
+          .chevron {
+            color: #ffffff;
+          }
+
+          &:hover {
+            background: rgba(255, 255, 255, 0.28);
+            border-color: rgba(255, 255, 255, 0.45);
+          }
+        }
+
+        .user-profile-menu .avatar-img,
+        .avatar-link .avatar-img {
+          border-color: rgba(255, 255, 255, 0.9);
+          box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+        }
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #pc-wrap.home-layout,
+  #mobile-wrap#mobile-wrap.home-layout {
+    // Override the initial inline styles before React reads the motion preference.
+    .header-navbar,
+    .hero-slide-meta-pill,
+    .hero-figma-title,
+    .hero-figma-desc,
+    .hero-cta-row,
+    .hero-deck-controls,
+    .hero-deck-card,
+    .hero-compact-search,
+    [data-scroll-reveal] {
+      opacity: 1 !important;
+      transform: none !important;
+    }
+
+    .hero-bg-slide {
+      transform: none !important;
+    }
+
+    .hero-figma-title {
+      clip-path: none !important;
     }
   }
 }

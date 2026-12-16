@@ -1,17 +1,14 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { A11y, Keyboard } from "swiper";
 import {
   ApolloError,
-  useApolloClient,
   useMutation,
-  useQuery,
   useReactiveVar,
 } from "@apollo/client";
 import { SUBSCRIBE, UNSUBSCRIBE } from "../../../apollo/user/mutation";
-import { GET_MEMBER, GET_MY_FOLLOWING_IDS } from "../../../apollo/user/query";
 import { userVar } from "../../../apollo/store";
 import { getJwtToken } from "../../auth";
 import { Message } from "../../enums/common.enum";
@@ -19,9 +16,11 @@ import { Member } from "../../types/member/member";
 import { DEFAULT_USER_AVATAR, getImageUrl } from "../../config";
 import { sweetMixinErrorAlert } from "../../sweetAlert";
 import { useI18n } from "../../i18n";
+import { motion, useReducedMotion } from "framer-motion";
 import { RevealOnScroll } from "../motion/RevealOnScroll";
 import { StaggerContainer } from "../motion/StaggerContainer";
 import { StaggerItem } from "../motion/StaggerItem";
+import { HOME_EASE, useHomeInView } from "../../motion/homeChoreography";
 import useDeviceDetect from "../../hooks/useDeviceDetect";
 
 interface CommunityCuratorsProps {
@@ -32,10 +31,9 @@ interface CommunityCuratorsProps {
   authChecked: boolean;
 }
 
-interface FollowingIdsResponse {
-  getMemberFollowings?: {
-    list: Array<{ followingId: string }>;
-  };
+interface FollowResult {
+  followingId: string;
+  followerId: string;
 }
 
 const CommunityCurators = ({
@@ -47,7 +45,6 @@ const CommunityCurators = ({
 }: CommunityCuratorsProps) => {
   const { t, tEnum, tError } = useI18n();
   const router = useRouter();
-  const apolloClient = useApolloClient();
   const user = useReactiveVar(userVar);
   const [followOverrides, setFollowOverrides] = useState<
     Record<string, boolean>
@@ -57,40 +54,9 @@ const CommunityCurators = ({
   >({});
 
   /** APOLLO REQUESTS **/
-  const [subscribe] = useMutation(SUBSCRIBE);
-  const [unsubscribe] = useMutation(UNSUBSCRIBE);
-  const {
-    data: followingData,
-    loading: followingLoading,
-    refetch: refetchFollowing,
-  } = useQuery<FollowingIdsResponse>(GET_MY_FOLLOWING_IDS, {
-    fetchPolicy: "network-only",
-    skip: !user?._id,
-    variables: {
-      input: {
-        page: 1,
-        limit: Math.max(user?.memberFollowings ?? 0, 100),
-        search: { followerId: user?._id },
-      },
-    },
-  });
-
-  const followingIds = useMemo(
-    () =>
-      new Set<string>(
-        (followingData?.getMemberFollowings?.list ?? []).map(
-          (follow) => follow.followingId,
-        ),
-      ),
-    [followingData],
-  );
-
+  const [subscribe] = useMutation<{ subscribe: FollowResult }>(SUBSCRIBE);
+  const [unsubscribe] = useMutation<{ unsubscribe: FollowResult }>(UNSUBSCRIBE);
   const curators = travelers;
-
-  /** LIFECYCLES **/
-  useEffect(() => {
-    setFollowOverrides({});
-  }, [user?._id]);
 
   /** HANDLERS **/
   const followHandler = async (
@@ -114,35 +80,17 @@ const CommunityCurators = ({
       setUpdatingFollowIds((current) => ({ ...current, [curatorId]: true }));
       const mutationOptions = { variables: { input: curatorId } };
 
-      if (isFollowing) {
-        await unsubscribe(mutationOptions);
-      } else {
-        await subscribe(mutationOptions);
-      }
-
-      const verification = await apolloClient.query<{ getMember: Member }>({
-        query: GET_MEMBER,
-        variables: { input: curatorId },
-        fetchPolicy: "network-only",
-      });
-      const persistedFollowing = Boolean(
-        verification.data.getMember?.meFollowed?.[0]?.myFollowing,
-      );
-
-      if (persistedFollowing === isFollowing) {
+      const follow = isFollowing
+        ? (await unsubscribe(mutationOptions)).data?.unsubscribe
+        : (await subscribe(mutationOptions)).data?.subscribe;
+      if (follow?.followingId !== curatorId || follow.followerId !== user._id) {
         throw new Error(t("common.followUpdateFailed"));
       }
-
-      await Promise.all([refetchCurators(), refetchFollowing()]);
-      setFollowOverrides((current) => ({
-        ...current,
-        [curatorId]: persistedFollowing,
-      }));
+      if (userVar()._id !== user._id) return;
+      setFollowOverrides((current) => ({ ...current, [curatorId]: !isFollowing }));
+      // A failed count refresh must not reverse a confirmed follow change.
+      await refetchCurators().catch(() => undefined);
     } catch (err: unknown) {
-      setFollowOverrides((current) => ({
-        ...current,
-        [curatorId]: isFollowing,
-      }));
       const errorMessage = tError(err, "common.followUpdateFailed");
       console.log("ERROR, followHandler:", errorMessage);
       sweetMixinErrorAlert(errorMessage);
@@ -153,20 +101,19 @@ const CommunityCurators = ({
 
   const device = useDeviceDetect();
   const isMobile = device === "mobile";
+  const shouldReduceMotion = useReducedMotion();
+  const { ref: mobileSwiperRef, inView: mobileSwiperInView } =
+    useHomeInView<HTMLDivElement>({
+      disabled: Boolean(shouldReduceMotion),
+    });
 
   const renderCuratorCard = (curator: Member, index: number) => {
-    const hasFollowingSnapshot = Boolean(followingData?.getMemberFollowings);
-    const rankingFollowing = Boolean(curator.meFollowed?.[0]?.myFollowing);
-    const persistedFollowing =
-      user?._id && hasFollowingSnapshot
-        ? followingIds.has(curator._id)
-        : rankingFollowing;
-    const isFollowing = followOverrides[curator._id] ?? persistedFollowing;
-    const isInitialFollowSync =
-      !authChecked ||
-      Boolean(user?._id && followingLoading && !hasFollowingSnapshot);
-    const isUpdatingFollow =
-      Boolean(updatingFollowIds[curator._id]) || isInitialFollowSync;
+    const isFollowing = followOverrides[curator._id] ?? Boolean(
+      user._id && curator.meFollowed?.some((follow) =>
+        follow.followerId === user._id && follow.myFollowing,
+      ),
+    );
+    const isUpdatingFollow = !authChecked || Boolean(updatingFollowIds[curator._id]);
     const avatarUrl = getImageUrl(curator.memberImage, DEFAULT_USER_AVATAR);
     const isSelf = curator._id === user?._id;
 
@@ -302,7 +249,7 @@ const CommunityCurators = ({
   return (
     <section className="curators-section">
       <div className="section-container">
-        <RevealOnScroll distance={16}>
+        <RevealOnScroll distance={22} duration={0.62}>
           <div className="section-header">
             <div>
               <span className="section-tag">{t("home.community.eyebrow")}</span>
@@ -324,32 +271,64 @@ const CommunityCurators = ({
           </p>
         ) : null}
 
-        {isMobile ? (
-          <div className="curators-mobile-swiper">
-            <Swiper
-              modules={[A11y, Keyboard]}
-              keyboard={{ enabled: true }}
-              spaceBetween={16}
-              slidesPerView="auto"
-              slidesOffsetBefore={16}
-              slidesOffsetAfter={16}
+        {curators.length > 0 ? (
+          isMobile ? (
+            <div ref={mobileSwiperRef} className="curators-mobile-swiper">
+              <Swiper
+                modules={[A11y, Keyboard]}
+                keyboard={{ enabled: true }}
+                spaceBetween={16}
+                slidesPerView="auto"
+                slidesOffsetBefore={16}
+                slidesOffsetAfter={16}
+              >
+                {curators.map((curator: Member, index: number) => (
+                  <SwiperSlide key={curator._id}>
+                    <motion.div
+                      initial={
+                        shouldReduceMotion
+                          ? false
+                          : { opacity: 0, y: 26, scale: 0.96 }
+                      }
+                      animate={
+                        mobileSwiperInView
+                          ? { opacity: 1, y: 0, scale: 1 }
+                          : { opacity: 0, y: 26, scale: 0.96 }
+                      }
+                      transition={{
+                        duration: shouldReduceMotion ? 0 : 0.56,
+                        delay: shouldReduceMotion
+                          ? 0
+                          : Math.min(index, 3) * 0.08,
+                        ease: HOME_EASE,
+                      }}
+                      style={{ width: "100%", height: "100%", display: "flex" }}
+                    >
+                      {renderCuratorCard(curator, index)}
+                    </motion.div>
+                  </SwiperSlide>
+                ))}
+              </Swiper>
+            </div>
+          ) : (
+            <StaggerContainer
+              className="curators-grid"
+              staggerInterval={0.085}
+              delayChildren={0.06}
             >
               {curators.map((curator: Member, index: number) => (
-                <SwiperSlide key={curator._id}>
+                <StaggerItem
+                  key={curator._id}
+                  distance={28}
+                  scale={0.95}
+                  duration={0.6}
+                >
                   {renderCuratorCard(curator, index)}
-                </SwiperSlide>
+                </StaggerItem>
               ))}
-            </Swiper>
-          </div>
-        ) : (
-          <StaggerContainer className="curators-grid">
-            {curators.map((curator: Member, index: number) => (
-              <StaggerItem key={curator._id}>
-                {renderCuratorCard(curator, index)}
-              </StaggerItem>
-            ))}
-          </StaggerContainer>
-        )}
+            </StaggerContainer>
+          )
+        ) : null}
 
         {!loading && !error && curators.length === 0 ? (
           <p className="curators-empty-state">{t("home.community.empty")}</p>

@@ -6,10 +6,10 @@ import { Destination } from '../../types/destination/destination';
 import { getImageUrl } from '../../config';
 import { ApolloError } from '@apollo/client';
 import { useI18n } from '../../i18n';
+import { motion, useReducedMotion } from 'framer-motion';
 import { RevealOnScroll } from '../motion/RevealOnScroll';
-import { StaggerContainer } from '../motion/StaggerContainer';
-import { StaggerItem } from '../motion/StaggerItem';
 import { HoverLift } from '../motion/HoverLift';
+import { HOME_EASE, useHomeInView } from '../../motion/homeChoreography';
 import useDeviceDetect from '../../hooks/useDeviceDetect';
 
 interface LiveDispatchesProps {
@@ -20,11 +20,31 @@ interface LiveDispatchesProps {
 
 const destinationCardSizes = ['small', 'medium', 'featured', 'medium', 'small'];
 
+const getDispatchEntrance = (index: number, total: number) => {
+	const center = Math.floor(total / 2);
+	const dist = Math.abs(index - center);
+	const sign = index < center ? 1 : index > center ? -1 : 0;
+	return {
+		x: sign * (dist === 1 ? 16 : 28),
+		y: dist === 0 ? 38 : dist === 1 ? 30 : 24,
+		scale: dist === 0 ? 0.93 : 0.94,
+		delay: 0.05 + dist * 0.1,
+		duration: dist === 0 ? 0.66 : 0.6,
+	};
+};
+
 const LiveDispatches = ({ destinations, loading, error }: LiveDispatchesProps) => {
 	const router = useRouter();
 	const { t, formatNumber } = useI18n();
 	const device = useDeviceDetect();
 	const isMobile = device === 'mobile';
+	const shouldReduceMotion = Boolean(useReducedMotion());
+	const { ref: desktopGridRef, inView: desktopGridInView } = useHomeInView<HTMLDivElement>({
+		disabled: shouldReduceMotion,
+	});
+	const { ref: mobileSwiperRef, inView: mobileSwiperInView } = useHomeInView<HTMLDivElement>({
+		disabled: shouldReduceMotion,
+	});
 
 	/** HANDLERS **/
 	const navigateToDestination = (destinationId: string) => {
@@ -60,7 +80,7 @@ const LiveDispatches = ({ destinations, loading, error }: LiveDispatchesProps) =
 	return (
 		<section className="live-dispatches-section">
 			<div className="section-container">
-				<RevealOnScroll distance={16}>
+				<RevealOnScroll distance={22} duration={0.62}>
 					<div className="section-header">
 						<div>
 							<span className="section-tag">{t('home.dispatches.eyebrow')}</span>
@@ -73,41 +93,85 @@ const LiveDispatches = ({ destinations, loading, error }: LiveDispatchesProps) =
 				{loading ? <p className="destinations-empty-state">{t('home.dispatches.loading')}</p> : null}
 				{!loading && error ? <p className="destinations-empty-state">{t('home.dispatches.unavailable')}</p> : null}
 
-				{isMobile ? (
-					<div className="dispatches-mobile-swiper">
-						<Swiper
-							modules={[A11y, Keyboard]}
-							keyboard={{ enabled: true }}
-							spaceBetween={10}
-							slidesPerView="auto"
-							slidesOffsetBefore={16}
-							slidesOffsetAfter={16}
-							className="dispatches-swiper"
-						>
-							{destinations.map((destination, index) => (
-								<SwiperSlide key={destination._id}>
-									<div className="dispatch-mobile-card-wrap">
-										{renderDispatchCard(destination, index)}
-									</div>
-								</SwiperSlide>
-							))}
-						</Swiper>
-					</div>
-				) : (
-					<StaggerContainer className="travelers-destination-grid">
-						{destinations.map((destination, index) => {
-							const cardSize = destinationCardSizes[index] ?? 'small';
+				{destinations.length > 0 ? (
+					isMobile ? (
+						<div ref={mobileSwiperRef} className="dispatches-mobile-swiper">
+							<Swiper
+								modules={[A11y, Keyboard]}
+								keyboard={{ enabled: true }}
+								spaceBetween={10}
+								slidesPerView="auto"
+								slidesOffsetBefore={16}
+								slidesOffsetAfter={16}
+								className="dispatches-swiper"
+							>
+								{destinations.map((destination, index) => (
+									<SwiperSlide key={destination._id}>
+										<motion.div
+											className="dispatch-mobile-card-wrap"
+											initial={shouldReduceMotion ? false : { opacity: 0, y: 28, scale: 0.95 }}
+											animate={
+												mobileSwiperInView
+													? { opacity: 1, y: 0, scale: 1 }
+													: { opacity: 0, y: 28, scale: 0.95 }
+											}
+											transition={{
+												duration: shouldReduceMotion ? 0 : 0.56,
+												delay: shouldReduceMotion ? 0 : Math.min(index, 4) * 0.08,
+												ease: HOME_EASE,
+											}}
+										>
+											{renderDispatchCard(destination, index)}
+										</motion.div>
+									</SwiperSlide>
+								))}
+							</Swiper>
+						</div>
+					) : (
+						<div ref={desktopGridRef} className="travelers-destination-grid">
+							{destinations.map((destination, index) => {
+								const cardSize = destinationCardSizes[index] ?? 'small';
+								const entrance = getDispatchEntrance(index, destinations.length);
 
-							return (
-								<StaggerItem key={destination._id} className={`dispatch-item ${cardSize}`}>
-									<HoverLift y={-4} scale={1.01} style={{ width: '100%', height: '100%' }}>
-										{renderDispatchCard(destination, index)}
-									</HoverLift>
-								</StaggerItem>
-							);
-						})}
-					</StaggerContainer>
-				)}
+								return (
+									<motion.div
+										key={destination._id}
+										className={`dispatch-item ${cardSize}`}
+										initial={
+											shouldReduceMotion
+												? false
+												: {
+														opacity: 0,
+														x: entrance.x,
+														y: entrance.y,
+														scale: entrance.scale,
+													}
+										}
+										animate={
+											desktopGridInView
+												? { opacity: 1, x: 0, y: 0, scale: 1 }
+												: {
+														opacity: 0,
+														x: entrance.x,
+														y: entrance.y,
+														scale: entrance.scale,
+													}
+										}
+										transition={{
+											duration: shouldReduceMotion ? 0 : entrance.duration,
+											delay: shouldReduceMotion ? 0 : entrance.delay,
+											ease: HOME_EASE,
+										}}
+									>
+										<HoverLift y={-4} scale={1.01} style={{ width: '100%', height: '100%' }}>
+											{renderDispatchCard(destination, index)}
+										</HoverLift>
+									</motion.div>
+								);
+							})}
+						</div>
+					)
+				) : null}
 
 				{!loading && !error && destinations.length === 0 && (
 					<p className="destinations-empty-state">{t('home.dispatches.empty')}</p>

@@ -488,6 +488,7 @@
       "guestOptionPlural": "{{count}}+ mehmon",
       "checkIn": "Kirish sanasi",
       "checkOut": "Chiqish sanasi",
+      "invalidStayDates": "Kirish va chiqish sanalarini tanlang. Chiqish sanasi kirish sanasidan keyin bo‘lishi kerak.",
       "searchStays": "Turar joylarni qidirish",
       "searchExperiences": "Tajribalarni qidirish",
       "guests_one": "{{count}} mehmon",

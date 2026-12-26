@@ -31,6 +31,35 @@ const phaseMessageKeys: Record<TravelChatPhase, string> = {
   answering: 'travelChat.phaseAnswering',
 };
 
+/** Bespoke four-point starlight emblem for the floating launcher so AI is recognized at a glance */
+function AuroraAiSparkIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        className="aurora-ai-spark-main"
+        d="M10.2 3.2C10.55 7.45 12.05 8.95 16.3 9.3C12.05 9.65 10.55 11.15 10.2 15.4C9.85 11.15 8.35 9.65 4.1 9.3C8.35 8.95 9.85 7.45 10.2 3.2Z"
+        fill="#ffffff"
+      />
+      <path
+        className="aurora-ai-spark-accent"
+        d="M18 12.6C18.22 14.95 19.05 15.78 21.4 16C19.05 16.22 18.22 17.05 18 19.4C17.78 17.05 16.95 16.22 14.6 16C16.95 15.78 17.78 14.95 18 12.6Z"
+        fill="#ffbc00"
+      />
+      <path
+        className="aurora-ai-spark-mini"
+        d="M17.2 4.2C17.32 5.45 17.75 5.88 19 6C17.75 6.12 17.32 6.55 17.2 7.8C17.08 6.55 16.65 6.12 15.4 6C16.65 5.88 17.08 5.45 17.2 4.2Z"
+        fill="#ffdd6b"
+      />
+    </svg>
+  );
+}
+
 /** Bespoke geometric compass emblem for Aurora AI (navigation identity, zero external assets) */
 function AuroraCompassIcon({ className }: { className?: string }) {
   return (
@@ -948,10 +977,13 @@ export default function TravelChat() {
               transition={{ duration: 0.16, ease: appleEase }}
             >
               <span className="launcher-badge" aria-hidden="true">
-                <AuroraCompassIcon className="aurora-travel-chat__compass-svg" />
+                <AuroraAiSparkIcon className="aurora-travel-chat__ai-spark-svg" />
               </span>
               <span className="launcher-copy">
-                <strong className="launcher-title">Aurora AI</strong>
+                <span className="launcher-heading">
+                  <strong className="launcher-title">Aurora</strong>
+                  <span className="launcher-ai-chip">AI</span>
+                </span>
                 <span className="launcher-sub">
                   {t('travelChat.launcherTag')}
                 </span>
